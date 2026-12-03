@@ -15,6 +15,17 @@
     manifests_folder: "/mnt/urbalurbadisk/manifests"
     loki_config_file: "{{ manifests_folder }}/032-loki-config.yaml"
 
+    # 🔴 OPT-IN ONLY. Defaults to "filesystem" - today's shipped behaviour, unchanged.
+    # Set -e loki_storage_backend=garage to exercise this platform's own Garage install
+    # as Loki's chunk store instead of the local-path PVC. See
+    # PLAN-system-loki-garage-storage-test.md (urb-agents#2401) - a design-and-test
+    # exploration for the TEST cluster, not a change to what UIS ships by default.
+    loki_storage_backend: "{{ loki_storage_backend | default('filesystem') }}"
+    loki_garage_namespace: "default"
+    loki_garage_bucket: "loki"
+    loki_garage_key_name: "loki"
+    loki_garage_values_file: "/tmp/loki-garage-values.yaml"
+
     helm_repos:
       - name: grafana
         url: https://grafana.github.io/helm-charts
@@ -49,10 +60,167 @@
       ansible.builtin.command: helm repo update
       changed_when: false
 
+    # Tasks 4a-4k run only when loki_storage_backend == 'garage'. The base
+    # 032-loki-config.yaml above is never edited - a second, temporary Helm values file
+    # carries the S3-specific overrides, passed as an extra -f in task 5, so the
+    # shipped filesystem default stays provably untouched when this backend isn't asked
+    # for.
+
+    - name: 4a. Check for urbalurba-secrets in monitoring namespace (Garage backend)
+      kubernetes.core.k8s_info:
+        kind: Secret
+        name: urbalurba-secrets
+        namespace: "{{ namespace }}"
+        context: "{{ _target }}"
+      register: loki_secrets
+      when: loki_storage_backend == 'garage'
+
+    - name: 4b. Read Garage connection details and Loki's dedicated key from urbalurba-secrets
+      ansible.builtin.set_fact:
+        loki_garage_host: "{{ (loki_secrets.resources[0].data.GARAGE_HOST | default('') | b64decode) }}"
+        loki_garage_port: "{{ (loki_secrets.resources[0].data.GARAGE_PORT | default('') | b64decode) }}"
+        loki_garage_access_key: "{{ (loki_secrets.resources[0].data.LOKI_GARAGE_ACCESS_KEY | default('') | b64decode) }}"
+        loki_garage_secret_key: "{{ (loki_secrets.resources[0].data.LOKI_GARAGE_SECRET_KEY | default('') | b64decode) }}"
+      when: loki_storage_backend == 'garage'
+      no_log: true
+
+    - name: 4c. Fail early if the Garage credentials are missing
+      ansible.builtin.fail:
+        msg: |
+          LOKI_GARAGE_ACCESS_KEY / LOKI_GARAGE_SECRET_KEY / GARAGE_HOST / GARAGE_PORT not
+          found in urbalurba-secrets (namespace {{ namespace }}).
+
+          Fix:
+            ./uis secrets generate
+            ./uis secrets apply
+      when: >
+        loki_storage_backend == 'garage' and (
+        loki_garage_host | default('') | length == 0 or
+        loki_garage_port | default('') | length == 0 or
+        loki_garage_access_key | default('') | length == 0 or
+        loki_garage_secret_key | default('') | length == 0)
+
+    - name: 4d. Find the Garage pod
+      kubernetes.core.k8s_info:
+        kind: Pod
+        namespace: "{{ loki_garage_namespace }}"
+        label_selectors:
+          - "app=garage"
+        context: "{{ _target }}"
+      register: loki_garage_pods
+      when: loki_storage_backend == 'garage'
+
+    - name: 4e. Fail if Garage is not deployed - it is a hard prerequisite for this backend
+      ansible.builtin.assert:
+        that:
+          - loki_garage_pods.resources | length > 0
+        fail_msg: "Garage pod not found in namespace {{ loki_garage_namespace }}. Deploy it first: ./uis deploy garage"
+        quiet: true
+      when: loki_storage_backend == 'garage'
+
+    # 🔴 CHECK BY KEY ID, NOT BY NAME - same bug class Epinio's own Garage migration hit
+    # live (urb-agents#2057): the name never changes, but the ID does whenever
+    # LOKI_GARAGE_ACCESS_KEY rotates (Garage key tombstoning forces that periodically).
+    # A name check would skip importing a rotated ID while an old key still carries the
+    # name, leaving the configured credential unknown to Garage.
+    - name: 4f. Check whether Loki's dedicated key already exists (idempotency)
+      ansible.builtin.command: >
+        kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
+        --context {{ _target }}
+        -- /garage key list
+      register: loki_garage_key_list
+      changed_when: false
+      when: loki_storage_backend == 'garage'
+
+    # garage key import <key_id> <secret_key> -n <name> --yes - exact flags confirmed
+    # from Garage's own CLI source (src/garage/cli/structs.rs KeyImportOpt, tag v2.3.0),
+    # same as 625-setup-epinio.yml's own precedent for this exact shape.
+    - name: 4g. Import Loki's dedicated Garage key, if it doesn't exist yet
+      ansible.builtin.command: >
+        kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
+        --context {{ _target }}
+        -- /garage key import
+        {{ loki_garage_access_key }} {{ loki_garage_secret_key }}
+        -n {{ loki_garage_key_name }} --yes
+      when: loki_storage_backend == 'garage' and loki_garage_access_key not in loki_garage_key_list.stdout
+      changed_when: true
+      no_log: true
+
+    - name: 4h. Check whether Loki's bucket already exists (idempotency)
+      ansible.builtin.command: >
+        kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
+        --context {{ _target }}
+        -- /garage bucket list
+      register: loki_garage_bucket_list
+      changed_when: false
+      when: loki_storage_backend == 'garage'
+
+    - name: 4i. Create Loki's bucket, if it doesn't exist yet
+      ansible.builtin.command: >
+        kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
+        --context {{ _target }}
+        -- /garage bucket create {{ loki_garage_bucket }}
+      when: loki_storage_backend == 'garage' and loki_garage_bucket not in loki_garage_bucket_list.stdout
+      changed_when: true
+
+    # Idempotent by nature (setting a permission twice is a no-op) - always run when
+    # this backend is active, no existence check needed, matching
+    # 047-setup-garage.yml's own "deny --create-bucket" task shape and
+    # 625-setup-epinio.yml's task 8k.
+    - name: 4j. Grant the dedicated key read+write on Loki's bucket, scoped to that bucket only
+      ansible.builtin.command: >
+        kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
+        --context {{ _target }}
+        -- /garage bucket allow
+        --key {{ loki_garage_access_key }} --read --write {{ loki_garage_bucket }}
+      when: loki_storage_backend == 'garage'
+      changed_when: true
+
+    # loki.storage.type/s3/bucketNames auto-populate the chart's rendered
+    # common.storage.s3 block (confirmed against grafana/loki's own _helpers.tpl,
+    # loki.commonStorageConfig - not guessed). schemaConfig.object_store and
+    # compactor.delete_request_store are rendered verbatim from their values, so both
+    # must be set to "s3" explicitly; the chart does not infer them from storage.type.
+    # tsdb_shipper's local cache directories are untouched - still needed regardless of
+    # backend. endpoint is bare host:port (no scheme), matching the chart's own MinIO
+    # convenience helper; insecure: true selects HTTP, matching Garage's plain-HTTP S3
+    # API on :3900.
+    - name: 4k. Write the Garage storage overlay for Helm, if using that backend
+      ansible.builtin.copy:
+        dest: "{{ loki_garage_values_file }}"
+        content: |
+          loki:
+            compactor:
+              delete_request_store: s3
+            schemaConfig:
+              configs:
+              - from: "2024-01-01"
+                index:
+                  period: 24h
+                  prefix: index_
+                object_store: s3
+                schema: v13
+                store: tsdb
+            storage:
+              type: s3
+              bucketNames:
+                chunks: "{{ loki_garage_bucket }}"
+              s3:
+                endpoint: "{{ loki_garage_host }}:{{ loki_garage_port }}"
+                region: garage
+                accessKeyId: "{{ loki_garage_access_key }}"
+                secretAccessKey: "{{ loki_garage_secret_key }}"
+                s3ForcePathStyle: true
+                insecure: true
+        mode: '0600'
+      when: loki_storage_backend == 'garage'
+      no_log: true
+
     - name: 5. Install/upgrade Loki via Helm
       ansible.builtin.command: >
         helm upgrade --install loki grafana/loki
         -f {{ loki_config_file }}
+        {{ ('-f ' + loki_garage_values_file) if loki_storage_backend == 'garage' else '' }}
         --namespace {{ namespace }}
         --create-namespace
         --timeout 600s
