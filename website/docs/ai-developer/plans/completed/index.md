@@ -24,6 +24,7 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [Fix: the plan-index generator depends on a plan file's first line](PLAN-docs-plan-index-front-matter.md) | Make `uis-docs-plan-indexes.sh`'s title and field extraction independent of | 2026-12-03 |
 | [Plan: Forgejo + its Actions runner, in-cluster (Rancher Desktop)](PLAN-system-forgejo-rancher-desktop.md) | — | 2026-10-26 |
 | [Plan: Forgejo as a platforms/proxmox core service](PLAN-system-forgejo-core-service.md) | — | 2026-10-26 |
 | [Plan: Epinio build-safety policy — a broken push has no automatic protection](PLAN-service-epinio-002-build-safety.md) | Decide, and document, what UIS does about Gate 8's finding — `epinio push --git` | 2026-10-26 |
