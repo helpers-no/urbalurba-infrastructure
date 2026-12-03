@@ -23,7 +23,7 @@ us, it is called out as a **⚠️ gotcha** rather than left for you to rediscov
 | *(host)* | Proxmox VE | hypervisor, ZFS pool, guest backups |
 | `k8s` | VM | the cluster (k3s) |
 | `pg` | LXC | PostgreSQL — outside the cluster |
-| `minio` | LXC | object storage — outside the cluster |
+| `garage` | LXC | object storage — outside the cluster |
 | `bao` | LXC | secret store — outside the cluster |
 | `registry` | LXC | pull-through image cache — outside the cluster |
 | `ops` | LXC | management plane (provision-host + kubeconfigs) |

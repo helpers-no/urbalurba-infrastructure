@@ -117,6 +117,18 @@ kubectl get secret urbalurba-secrets -n default -o jsonpath='{.data.GARAGE_SECRE
 Region is `garage` (Garage's own default; S3 SDKs require a region string even
 though Garage, like MinIO, does not use it for routing).
 
+## Running it outside the cluster
+
+For production, where object storage needs the same ZFS-backed backup tier as
+every other stateful service, Garage can run on a Proxmox guest instead of
+in-cluster (`urb-agents#2407`). Declare the real address in
+`.uis.extend/external-services.yaml` and `uis deploy garage` renders a
+transparent proxy instead of the real Deployment - consumers keep resolving
+`garage.default.svc.cluster.local:3900` unchanged. See
+`ansible/playbooks/templates/047-garage-external-proxy.yml.j2` for the exact
+shape and its limits (S3 API only - no RPC, no live admin client through the
+exec target yet).
+
 ## What was left out, deliberately
 
 - **No console.** Garage ships none, so there is nothing to add.

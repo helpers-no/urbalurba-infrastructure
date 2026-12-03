@@ -100,6 +100,43 @@
           redeploying brings it back with its data.
       when: _sts.resources | default([]) | length > 0
 
+    # ⚠️ NOT EVERY SERVICE IS A STATEFULSET. Garage (047-setup-garage.yml) is a
+    # hand-rolled Deployment, not a Helm chart - there is no StatefulSet above
+    # for 3b to find, so without this the proxy's own apply would be a PATCH
+    # onto the real Deployment of the same name rather than standing it down
+    # (see the note at the top of the Garage proxy template for why that is
+    # unsafe). This generalises the same stand-down this task already does
+    # for a StatefulSet, to a bare Deployment - a no-op for postgres/minio,
+    # which have none named after themselves.
+    - name: "3e. Find an in-cluster Deployment standing in the proxy's way (hand-rolled services, no StatefulSet)"
+      kubernetes.core.k8s_info:
+        kind: Deployment
+        name: "{{ _service_id }}"
+        namespace: "{{ namespace }}"
+        context: "{{ _target }}"
+      register: _dep
+      failed_when: false
+
+    - name: "3f. Scale it to zero - the data and the PVC are left alone"
+      kubernetes.core.k8s_scale:
+        api_version: apps/v1
+        kind: Deployment
+        name: "{{ _service_id }}"
+        namespace: "{{ namespace }}"
+        replicas: 0
+        wait: true
+        wait_timeout: 120
+        context: "{{ _target }}"
+      when: _dep.resources | default([]) | length > 0
+
+    - name: "3g. Say so, because standing a service down deserves a line in the log"
+      ansible.builtin.debug:
+        msg: >-
+          In-cluster {{ _service_id }} Deployment scaled to 0. Its PersistentVolumeClaim
+          is untouched; removing {{ _service_id }} from external-services.yaml and
+          redeploying brings it back with its data.
+      when: _dep.resources | default([]) | length > 0
+
     - name: "4. Ensure {{ namespace }} exists"
       kubernetes.core.k8s:
         name: "{{ namespace }}"

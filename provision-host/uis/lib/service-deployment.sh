@@ -318,6 +318,23 @@ deploy_single_service() {
                     log_warn "  could not scale it back; the setup playbook may still do so"
             fi
 
+            # Same restore, for a hand-rolled service whose real workload is a
+            # Deployment rather than a StatefulSet (Garage). The proxy itself is
+            # never named "$service_id" (900-external-service-proxy.yml's Garage
+            # template explains why), so this can only ever find the real one -
+            # already deleted by the marker-based cleanup above, were it the proxy.
+            local _dep_replicas
+            _dep_replicas="$(kubectl get deployment "$service_id" \
+                -n "${SCRIPT_NAMESPACE:-default}" --context "$target_host" \
+                -o jsonpath='{.spec.replicas}' 2>/dev/null || true)"
+            if [[ "$_dep_replicas" == "0" ]]; then
+                log_info "  in-cluster $service_id is scaled to 0; restoring it to 1 replica"
+                kubectl scale deployment "$service_id" --replicas=1 \
+                    -n "${SCRIPT_NAMESPACE:-default}" --context "$target_host" \
+                    >/dev/null 2>&1 || \
+                    log_warn "  could not scale it back; the setup playbook may still do so"
+            fi
+
             # An unmarked proxy cannot be removed automatically - deleting a
             # workload on a name match alone is not something a deploy should do -
             # but it must not be removed SILENTLY either. A Deployment and a
