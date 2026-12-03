@@ -13,13 +13,22 @@ sidebar_label: Garage
 | **Image** | `dxflrs/garage:v2.3.0` (pinned - Garage publishes no `latest`) |
 | **Default namespace** | `default` |
 
-:::danger Written 2026-10-01, not yet verified on a cluster
+:::info Written 2026-10-01; `uis deploy garage` itself is now live-verified
 
-Every command and configuration value on this page is reasoned from Garage's own
-documentation (fetched the same day, with the image pull independently confirmed
-against the real registry) and written to match UIS's existing conventions. Nobody
-has watched `uis deploy garage` run yet. If you are reading this before `imac` has
-reported a successful deploy, treat it as a design, not a fact.
+The base deploy (this page) was live-verified via Epinio's migration onto it
+(`PLAN-service-epinio-004-object-storage`, 2026-10-27): the full bootstrap sequence
+ran clean, and a dedicated-key bucket genuinely received real data. The "What is
+different from MinIO" rough edges below were found live during that same work, not
+reasoned from docs. Anything on this page not touched by that verification is still
+reasoned from Garage's own documentation rather than watched run - the original
+caution below, kept for what it still applies to:
+
+Every command and configuration value on this page was originally reasoned from
+Garage's own documentation (fetched the same day, with the image pull independently
+confirmed against the real registry) and written to match UIS's existing
+conventions - the base deploy has since been watched run, per above, but a detail
+you haven't seen confirmed elsewhere on this page may still be reasoned rather than
+observed.
 
 :::
 
@@ -62,13 +71,14 @@ This is **not** a drop-in replacement in every respect.
 
 **Since 1.6.181, the setup playbook denies that permission explicitly, right after bootstrap** (`garage key deny --create-bucket <key>`, confirmed from Garage's own CLI source - `KeyPermOpt` in `src/garage/cli/structs.rs`, tag v2.3.0 - and verified by reading the key's permissions back afterward, not by trusting the command's exit code). **Before that fix, every `uis deploy garage` handed out a credential that could create arbitrary buckets.**
 
-⚠️ **The consequence that matters most:** if a second UIS consumer wants its own
-bucket (today, nothing does - the Loki/Tempo migration off MinIO is a separate,
-not-yet-filed piece of work), someone has to run `garage bucket create` +
-`garage key create` + `garage bucket allow` by hand or via a new playbook task
-**as an operator holding cluster access**, because the application-facing key
-can no longer do it itself. There is no `uis configure garage` yet. Filed as a
-gap, not built speculatively - see the investigation.
+⚠️ **The consequence that matters most:** a second UIS consumer wanting its own
+bucket needs someone to run `garage bucket create` + `garage key create` +
+`garage bucket allow` by hand or via a new playbook task **as an operator holding
+cluster access**, because the application-facing key can no longer do it itself.
+There is no `uis configure garage` yet - each consumer that needs its own bucket
+gets its own playbook tasks instead (see Epinio's `625-setup-epinio.yml` and
+Loki's optional Garage backend in `032-setup-loki.yml`, both of which import a
+dedicated key rather than reusing the bootstrap one).
 
 ### 🔵 Two small Garage CLI rough edges, found while fixing the above - not UIS bugs
 

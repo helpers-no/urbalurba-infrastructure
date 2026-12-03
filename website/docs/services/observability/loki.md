@@ -73,6 +73,32 @@ Loki configuration is in `manifests/032-loki-config.yaml`. Key settings:
 | `ansible/playbooks/032-setup-loki.yml` | Deployment playbook |
 | `ansible/playbooks/032-remove-loki.yml` | Removal playbook |
 
+## Storage
+
+Ships with a local-path PVC (`filesystem`) by default - unchanged by anything below.
+
+🔵 **Design-and-test exploration, not a shipped feature yet**
+(`urb-agents#2401`/`PLAN-system-loki-garage-storage-test`): `032-setup-loki.yml` also
+accepts an opt-in Garage (S3) backend, to answer whether that's viable before it is
+ever considered for a production observability build. There is no `uis deploy
+loki --storage` flag - this is a raw playbook invocation, the same pattern this
+repository already uses for a service's own one-off parameter before a CLI surface
+is justified (see `uis-cli.sh`'s own comment on the GitHub Runner CLI gap):
+
+```bash
+ansible-playbook ansible/playbooks/032-setup-loki.yml \
+  -e target_host=<host> -e loki_storage_backend=garage
+```
+
+Requires `./uis deploy garage` first, and `LOKI_GARAGE_ACCESS_KEY`/`SECRET_KEY` present
+in `urbalurba-secrets` (`./uis secrets generate && ./uis secrets apply` picks up the
+dev-default placeholder from `00-common-values.env.template`). The playbook imports a
+**dedicated** Garage key for Loki's own `loki` bucket - never the account-wide
+bootstrap key, which Garage's own setup denies create-bucket rights right after
+deploy (see [Garage](../storage/garage.md)) - and the existing push→query validation
+(already part of this playbook) proves ingestion and query against whichever backend
+was actually configured.
+
 ## Undeploy
 
 ```bash
