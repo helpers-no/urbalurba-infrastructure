@@ -163,17 +163,32 @@
       when: loki_storage_backend == 'garage' and loki_garage_bucket not in loki_garage_bucket_list.stdout
       changed_when: true
 
-    # Idempotent by nature (setting a permission twice is a no-op) - always run when
-    # this backend is active, no existence check needed, matching
-    # 047-setup-garage.yml's own "deny --create-bucket" task shape and
-    # 625-setup-epinio.yml's task 8k.
+    # 🔴 FOUND LIVE BY ops, running this on the TEST cluster (urb-agents#2406): the grant
+    # itself has no duplicate-permission effect, but 625-setup-epinio.yml's own
+    # equivalent task (8k) is unconditional with changed_when: true, so it reports
+    # "changed" on every run even though nothing changed - that comment's "idempotent
+    # by nature... no existence check needed" conflated "safe to re-run" with "reports
+    # correctly", which are not the same claim. Guarded here instead, the same shape as
+    # 4f/4h. A key only ever appears in `garage bucket info` for a bucket once this
+    # exact command has granted it something, confirmed against Garage's own CLI source
+    # (src/garage/cli/remote/bucket.rs print_bucket_info, tag v2.3.0) - no other code
+    # path adds a row there.
+    - name: 4i2. Check whether Loki's dedicated key already has permissions on its bucket (idempotency)
+      ansible.builtin.command: >
+        kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
+        --context {{ _target }}
+        -- /garage bucket info {{ loki_garage_bucket }}
+      register: loki_garage_bucket_info
+      changed_when: false
+      when: loki_storage_backend == 'garage'
+
     - name: 4j. Grant the dedicated key read+write on Loki's bucket, scoped to that bucket only
       ansible.builtin.command: >
         kubectl exec -n {{ loki_garage_namespace }} {{ loki_garage_pods.resources[0].metadata.name }}
         --context {{ _target }}
         -- /garage bucket allow
         --key {{ loki_garage_access_key }} --read --write {{ loki_garage_bucket }}
-      when: loki_storage_backend == 'garage'
+      when: loki_storage_backend == 'garage' and loki_garage_access_key not in loki_garage_bucket_info.stdout
       changed_when: true
 
     # loki.storage.type/s3/bucketNames auto-populate the chart's rendered
@@ -203,8 +218,16 @@
                 store: tsdb
             storage:
               type: s3
+              # 🔴 FOUND LIVE BY ops (urb-agents#2406): the single-binary chart's own
+              # statefulset template hard-requires bucketNames.ruler even when the ruler
+              # component is disabled (replicas: 0, as this manifest already sets) and
+              # nothing reads from it. Confirmed by hand on the TEST cluster that pointing
+              # it at the SAME bucket as chunks is sufficient - the chart just wants the
+              # key present, not a second bucket. GEL's admin API bucket is NOT required;
+              # that's an enterprise-only requirement, not open-source Loki's.
               bucketNames:
                 chunks: "{{ loki_garage_bucket }}"
+                ruler: "{{ loki_garage_bucket }}"
               s3:
                 endpoint: "{{ loki_garage_host }}:{{ loki_garage_port }}"
                 region: garage
