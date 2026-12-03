@@ -24,6 +24,7 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [Plan: an opt-in Garage (S3) storage backend for Loki, to test viability on the TEST cluster](PLAN-system-loki-garage-storage-test.md) | wire Loki's chunk store to this platform's own Garage install, as an **opt-in** | 2026-12-03 |
 | [Plan: a generic external route for a pushed Epinio app](PLAN-service-epinio-005-external-route.md) | — | 2026-12-03 |
 | [Plan: Epinio's S3 backend is this platform's own Garage, not bundled SeaweedFS](PLAN-service-epinio-004-object-storage.md) | replace the Epinio chart's bundled SeaweedFS object store with this platform's | 2026-12-03 |
 | [Plan: Epinio's Dex connector against this platform's identity providers](PLAN-service-epinio-003-identity.md) | wire Epinio's own bundled Dex to up to three identity providers (GitHub, | 2026-12-03 |
