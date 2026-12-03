@@ -102,4 +102,19 @@ else
     fail_test "bucket allow not scoped correctly" "the key could end up with no access, or with account-wide rights — or, granted by name, hit the wrong key once two share it"
 fi
 
+start_test "🔴 the bucket-allow grant is guarded by an existence check (found live by ops, urb-agents#2406: unconditional + changed_when: true reports 'changed' on every re-run)"
+if grep -qF "when: loki_storage_backend == 'garage' and loki_garage_access_key not in loki_garage_bucket_info.stdout" <<< "$pb"; then
+    pass_test
+else
+    fail_test "grant not guarded" "every re-run would report changed even when nothing actually changed"
+fi
+
+start_test "🔴 bucketNames carries BOTH chunks and ruler (found live by ops, urb-agents#2406: the single-binary chart's statefulset template hard-requires ruler even with the component disabled)"
+if grep -qE 'chunks:\s*"\{\{\s*loki_garage_bucket\s*\}\}"' <<< "$_values_block" \
+    && grep -qE 'ruler:\s*"\{\{\s*loki_garage_bucket\s*\}\}"' <<< "$_values_block"; then
+    pass_test
+else
+    fail_test "bucketNames.ruler missing" "helm upgrade fails outright: 'Please define loki.storage.bucketNames.ruler', confirmed live on the TEST cluster"
+fi
+
 print_summary

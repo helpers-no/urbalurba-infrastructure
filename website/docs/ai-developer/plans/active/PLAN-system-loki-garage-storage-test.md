@@ -132,15 +132,61 @@ than assume a schema:
       `-e loki_storage_backend=garage` invocation — not a `uis deploy --storage` flag,
       per the "why opt-in" note above.
 
+## Bugs found live by `ops` on the TEST cluster (`urb-agents#2406`), fixed
+
+Ran exactly as specified, `proxmox-test`. Tasks 4a-4k all ran correctly (key import,
+bucket create, permission grant all reported sane changed/skipped states) — the
+Garage credential/bucket plumbing itself was right the first time. Two real bugs in
+the Helm layer, neither a cluster/environment problem:
+
+1. **`helm upgrade` failed outright**: `Please define loki.storage.bucketNames.ruler`.
+   The single-binary chart's statefulset template hard-requires it even with the ruler
+   component disabled (`replicas: 0`, already set) and nothing reading from it. `ops`
+   confirmed by hand that pointing `ruler` at the *same* bucket as `chunks` is
+   sufficient — the chart just wants the key present, not a second bucket. Fixed:
+   `bucketNames.ruler` added alongside `chunks`, both set to `loki_garage_bucket`.
+2. **The permission grant (4j) isn't idempotent** — reports `changed: true` on every
+   run, confirmed by running the sequence twice. The effect is harmless (no duplicate
+   grant), but the *report* is wrong, and `625-setup-epinio.yml`'s own equivalent task
+   (8k) has the identical characteristic — that task's own comment ("idempotent by
+   nature... no existence check needed") conflated "safe to re-run" with "reports
+   correctly", which this plan does not repeat. Fixed with a `garage bucket info`
+   existence check, same shape as 4f/4h, confirmed against Garage's own CLI source
+   (`src/garage/cli/remote/bucket.rs`, tag v2.3.0) for how a granted key actually shows
+   up in that output. `625-setup-epinio.yml`'s own copy of this issue is **not** fixed
+   here — out of scope, flagged for whoever touches that file next, not urgent since
+   its effect is reporting-only.
+
+With the hand-patched fix, `ops` got a clean install (Loki 3.6.20, pod Running 2/2),
+pushed a uniquely-marked log line, queried it back, and confirmed via `garage bucket
+info loki` afterward: non-zero size/objects, the dedicated key (`GKlocaldevloki03`)
+scoped `RW`, not the bootstrap key. Real data, over Garage, genuinely works. Not yet
+re-confirmed against the actual committed fix (as opposed to `ops`'s own hand-patched
+`--set` override) — asked for a second run in `urb-agents#2406`'s reply.
+
+`ops`'s own viability read: mechanically solid once this merges, but holds off calling
+it prod-ready — Garage is still single-node with no documented HA/replication, so this
+currently swaps one single-point-of-failure (a PVC on one node) for another (one
+Garage pod on one node), without the durability object storage is normally for. Not
+tested: failure modes (pod restart/reschedule mid-write, the bucket-delete edge cases
+`garage.md` already flags). Explicitly left as Terje's/`ops`'s call, not `ops`'s to
+make unilaterally — and not mine either; this plan's job was a real answer, not a
+recommendation.
+
 ## Acceptance Criteria
 
 - [x] `uis deploy loki` (no extra vars) is provably unchanged — the base manifest file is
       never edited by this plan
-- [x] The new static test passes and is mutation-tested
+- [x] The new static test passes and is mutation-tested — 14/14, including two new
+      assertions added for the bugs above, each mutation-tested against the exact bug
+      `ops` found
 - [x] `ansible-playbook --syntax-check` passes on the changed playbook
-- [ ] A task to `ops`, with the exact invocation, asking for the live ingestion/query
-      result on the TEST cluster — this plan does not close until that answer comes back,
-      because the whole point is a real answer, not a design nobody ran
+- [x] A task to `ops`, with the exact invocation, asking for the live ingestion/query
+      result on the TEST cluster — answered in full in `urb-agents#2406`: two real bugs
+      found and fixed above, ingestion/query proven over Garage, a viability read given.
+      Re-confirmation against the fixed code (not `ops`'s hand-patch) asked for as a
+      follow-up, not blocking this plan's own close — the design question `#2401`
+      raised has a real answer now.
 
 ## Files to Modify
 
