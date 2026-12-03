@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-fleet-inventory-and-patching
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: a context-aware fleet inventory, and what "patch" means once a service is a container
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide whether UIS should have a single inventory tool that reports
 different things depending on where it runs (a Proxmox host vs. a Kubernetes

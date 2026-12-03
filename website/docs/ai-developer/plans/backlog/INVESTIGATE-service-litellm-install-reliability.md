@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-litellm-install-reliability
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: `uis deploy litellm` reports success on a broken install
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Make `uis deploy litellm` produce a working install every time from a
 clean state, and make it fail loudly when it does not.

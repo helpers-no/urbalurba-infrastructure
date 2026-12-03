@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-epinio-deploy-path
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Epinio Deploy Path for UIS
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — PLAN-001 (install) shipped and verified; PLAN-002/003 not started
+*Status note:* PLAN-001 (install) shipped and verified; PLAN-002/003 not started
 
 **Goal**: Decide how UIS itself (CLI surface, service layout, docs) should incorporate
 an Epinio-based self-service deploy path — "push code, get a URL and status back, read

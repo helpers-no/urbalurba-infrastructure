@@ -1,6 +1,14 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: cli-top-level-doc
+status: backlog
+owner: tor-agent
+---
+
 # INVESTIGATE: Top-level UIS CLI doc + keeping command examples in sync
 
-**Status:** Investigation needed
+*Status note:* Investigation needed
 **Created:** 2026-05-14
 **Updated:** 2026-05-16 — added "Prior art: DCT conventions" subsection answering the question "can UIS help be auto-generated from source like DCT?"
 **Surfaced by:** In-session question after the Tailscale CLI port (PRs #169–#181) — "do we have a command that lists all services and their status?" → realisation that the answer requires reading three separate doc sections, and the reference doc itself is stale.

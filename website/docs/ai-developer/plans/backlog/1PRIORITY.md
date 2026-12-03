@@ -555,8 +555,8 @@ INVESTIGATEs that still live in `backlog/` because their work isn't fully shippe
 | [service-litellm-install-reliability](INVESTIGATE-service-litellm-install-reliability.md) | 3 in `backlog/` (002 version-pinning, 003 undeploy-purge, 004 config-portability), 1 shipped | 001 schema-verify shipped; the remaining three are drafted and unstarted. |
 | [system-platform-provisioning-layer](INVESTIGATE-system-platform-provisioning-layer.md) | 1 in `backlog/` (aks-001b manual-setup), 2 shipped | Status ACTIVE, AKS-focused. Step 1 verified end-to-end 2026-05-11 against a real Azure subscription; `platforms/azure-aks/` is the production path. Next concrete work: Step 2 (start/stop/scale so the cluster doesn't bill 24/7). |
 | [cli-stack-profiles](INVESTIGATE-cli-stack-profiles.md) | 1 in `backlog/` (grafana-optional-datasources) | The child plan is blocking: no `--profile` below `full` can install until it ships, and `uis stack install observability --skip-optional` is broken today (CLI-F1). |
-| [service-authentik-user-config](INVESTIGATE-service-authentik-user-config.md) | none drafted | Investigation Complete — Ready for PLAN. Unblocks Tier 3 backstage-auth. |
-| [system-remote-deployment-targets](INVESTIGATE-system-remote-deployment-targets.md) | none drafted | Investigation Complete. Child PLAN drafting next; do not open as new investigation work. |
+| [service-authentik-user-config](../completed/INVESTIGATE-service-authentik-user-config.md) | none drafted | Investigation Complete — Ready for PLAN. Unblocks Tier 3 backstage-auth. |
+| [system-remote-deployment-targets](../completed/INVESTIGATE-system-remote-deployment-targets.md) | none drafted | Investigation Complete. Child PLAN drafting next; do not open as new investigation work. |
 
 ## Tier 1 — do next (load-bearing or unblocks active work)
 

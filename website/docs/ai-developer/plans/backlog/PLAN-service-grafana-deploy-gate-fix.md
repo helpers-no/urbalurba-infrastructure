@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-grafana-deploy-gate-fix
+status: backlog
+owner: tor-agent
+investigation: system-observability
+---
+
 # Plan: The Grafana deploy gate reports the stack, not the race
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — Phases 1–3 done and verified; Phase 4 (move E2E to a verify playbook) open
+*Status note:* Phases 1–3 done and verified; Phase 4 (move E2E to a verify playbook) open
 
 **Goal**: Make `uis deploy grafana` succeed deterministically on a healthy stack,
 so an automated stand-up never reports failure for telemetry that merely had not

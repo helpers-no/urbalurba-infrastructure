@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-observability-003-service-dashboards
+status: backlog
+owner: tor-agent
+investigation: system-observability
+---
+
 # Ship a dashboard with the service
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — mechanism proven with one worked example; wiring into `uis deploy` outstanding
+*Status note:* mechanism proven with one worked example; wiring into `uis deploy` outstanding
 
 **Goal**: `uis deploy <service>` on a cluster with Grafana yields a dashboard for
 that service, with no manual steps and nothing to import.

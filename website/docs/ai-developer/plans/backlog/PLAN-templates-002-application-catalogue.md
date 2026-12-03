@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: templates-002-application-catalogue
+status: backlog
+owner: tor-agent
+---
+
 # Plan: install an application from the catalogue, in one command
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — Phases 1-4 shipped (1.6.17-1.6.23) and verified on a cluster by
+*Status note:* Phases 1-4 shipped (1.6.17-1.6.23) and verified on a cluster by
 `imac` (`urb-agents#367`); phases 1-4 falsified on a cluster including `remove` and the published catalogue (imac, #481/#487); three assertions open in round 3. Phase 5 and 6.2 open. Phase 5 (`webapp`) waits on the Atlas
 frontend actually needing it.
 

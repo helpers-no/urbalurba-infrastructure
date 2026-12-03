@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: docs-markdown-update-logic
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Docs Markdown Generator Update Logic
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Add logic to `uis-docs-markdown.sh` to update metadata-driven sections of existing markdown pages without overwriting manually written content
 

@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-litellm-003-undeploy-purge
+status: backlog
+owner: tor-agent
+investigation: service-litellm-install-reliability
+---
+
 # Feature: let `uis undeploy` remove the database it created
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Make a genuinely clean reinstall possible, so install bugs cannot hide
 behind leftover state.

@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-registry-cache
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Registry cache — a UIS cluster cannot currently restart without the internet
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Give UIS a pull-through registry cache so a cluster can restart,
 reschedule and self-heal with no internet access — and so repeated deploys stop
@@ -14,7 +20,7 @@ built and outage-tested on a production Proxmox deployment, and the findings
 (including two non-obvious traps) are recorded here.
 
 **Related**: [INVESTIGATE-system-observability](./INVESTIGATE-system-observability.md),
-[INVESTIGATE-system-remote-deployment-targets](./INVESTIGATE-system-remote-deployment-targets.md)
+[INVESTIGATE-system-remote-deployment-targets](../completed/INVESTIGATE-system-remote-deployment-targets.md)
 **Created**: 2026-08-05 — built and verified on k3s cluster `asgard` / Proxmox host `odin`
 
 ---

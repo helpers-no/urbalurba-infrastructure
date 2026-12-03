@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-sitespeedio
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: sitespeed.io for page-speed testing, user journeys, CI gating and monitoring
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — investigation only, per explicit instruction (`urb-agents#2036`)
+*Status note:* investigation only, per explicit instruction (`urb-agents#2036`)
 
 **Not to be built from this document without a separate decision and PLAN.** Terje's own
 words: "Ask tor-agent to look into it, but not implement it now."

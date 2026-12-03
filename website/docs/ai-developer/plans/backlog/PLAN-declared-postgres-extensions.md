@@ -1,6 +1,11 @@
 ---
 title: PLAN — an application should declare the extensions it needs
 sidebar_label: PLAN — declared extensions
+schema: urb-plan/1
+kind: plan
+ref: declared-postgres-extensions
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — an application should declare the extensions it needs
@@ -8,8 +13,6 @@ sidebar_label: PLAN — declared extensions
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 🔵 Filed 2026-09-24 from `urb-agents#1446`. An application needed `pg_trgm` and could not install it; the request arrived as "please run this by hand on production".
 

@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: templates-multi-surface-application
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: install an application that spans several services, from one declaration
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Let one declaration install an application that needs *several* platform
 surfaces at once — a database with migrations, a Dagster code location, and a

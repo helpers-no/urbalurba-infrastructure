@@ -1,6 +1,14 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-topology-coverage
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: a green UIS test run must not depend on the development topology
 
-**Status**: backlog · **Raised by**: ops, at Terje's direction, 2026-08-25
+*Status note:* **Raised by**: ops, at Terje's direction, 2026-08-25
 **Source**: `terchris/home` → `ai-developer/for-assist-topology-coverage-requirement.md`
 **Domain**: system
 

@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-uptime-kuma-003-alerting
+status: backlog
+owner: tor-agent
+investigation: service-uptime-kuma
+---
+
 # Make the watchdog able to wake someone — and watch itself
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — alerting is live on the reference installation; two items
+*Status note:* alerting is live on the reference installation; two items
 outstanding (resend/maintenance windows, and true off-site dead-man cover)
 
 **Goal**: An alert reaches a human away from home, and the watchdog's own death

@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-ci-self-hosted-runner-readiness
+status: backlog
+owner: tor-agent
+---
+
 # Plan: what UIS's workflows would need from a self-hosted runner, and why they should not move yet
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: If UIS's CI ever moves to self-hosted runners, the three properties
 that make its workflows hostile to a persistent runner are fixed **first**,

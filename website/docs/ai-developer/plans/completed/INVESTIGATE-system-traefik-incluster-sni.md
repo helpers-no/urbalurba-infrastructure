@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-traefik-incluster-sni
+status: completed
+owner: tor-agent
+completed: 2026-12-03
+---
+
 # Investigate: Traefik's ClusterIP doesn't present the right certificate for a direct in-cluster strict-TLS connection
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Workaround confirmed working live (`urb-agents#2051`) — root cause itself still not found upstream, but the `TLSStore` CRD is a proven fix for this cluster's actual symptom
+*Status note:* Workaround confirmed working live (`urb-agents#2051`) — root cause itself still not found upstream, but the `TLSStore` CRD is a proven fix for this cluster's actual symptom
 
 **Goal**: figure out how an in-cluster workload reaches another `HostRegexp`-routed
 service through Traefik with a certificate that actually validates under strict TLS
@@ -297,7 +306,7 @@ Going further than the cert probe, imac tried the Authentik connector's actual e
 wiring and found a second, unrelated blocker: Authentik's own OAuth2Provider blueprint was
 missing a field (`redirect_uris`) required on this Authentik version, so the provider/application
 never got created at all. Not a Traefik/SNI issue — fixed and tracked in
-[PLAN-service-epinio-003-identity.md](./PLAN-service-epinio-003-identity.md), not here.
+[PLAN-service-epinio-003-identity.md](PLAN-service-epinio-003-identity.md), not here.
 
 ## Scope beyond Rancher Desktop
 
@@ -310,3 +319,7 @@ exact probe commands and outputs, not summarized from memory. No code has been w
 here and no design has been chosen. This document exists to make the finding
 discoverable and trackable on its own, separate from the Epinio migration that happened
 to surface it, per imac's own explicit recommendation not to fold it into that scope.
+
+## How it ended
+
+completed

@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: cli-stack-profiles
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: a stack installs the same way on a laptop and a server
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Give UIS a way to express *how much* of a stack to install and *how
 big* to size it, so one stack definition serves both a developer's Rancher

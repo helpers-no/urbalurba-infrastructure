@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-service-version-metadata
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Version Metadata in Service Scripts
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide how service scripts should expose version information for docs generation and CLI display
 

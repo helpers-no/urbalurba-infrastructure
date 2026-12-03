@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-verify-registration-fix
+status: backlog
+owner: tor-agent
+investigation: system-verification-playbooks-usage
+---
+
 # Plan: Registering a verify command is a three-place change
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — Phase 1 implemented and verified, Phase 2 open
+*Status note:* Phase 1 implemented and verified, Phase 2 open
 
 **Goal**: Make every registered verify playbook reachable from both invocation
 forms, and correct the guide so the next service does not repeat the omission.

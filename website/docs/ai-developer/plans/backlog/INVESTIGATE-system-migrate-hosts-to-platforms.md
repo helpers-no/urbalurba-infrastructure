@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-migrate-hosts-to-platforms
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: migrate `hosts-to-be-deleted/*` to `platforms/*` (or formally retire)
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog (Tier 3 — design question, not urgent)
+*Status note:* (Tier 3 — design question, not urgent)
 
 **Last Updated**: 2026-10-05
 
@@ -160,7 +168,7 @@ the doc path with the script path below.
 
 1. **Per-host pages or single page?** Each host type keeps its own page, or consolidate into one "deploying to remote VMs" page once the platform-side picture is settled?
 2. **What about cloud-init?** Still the approach for provisioning remote hosts, or has that changed with `platforms/*`?
-3. **Tied to [INVESTIGATE-system-remote-deployment-targets](INVESTIGATE-system-remote-deployment-targets.md)** — the docs should reflect what `./uis` actually targets. Until that investigation lands, the docs migration is blocked on knowing the supported set.
+3. **Tied to [INVESTIGATE-system-remote-deployment-targets](../completed/INVESTIGATE-system-remote-deployment-targets.md)** — the docs should reflect what `./uis` actually targets. Until that investigation lands, the docs migration is blocked on knowing the supported set.
 
 ### Doc migration sequencing
 
@@ -186,6 +194,6 @@ The doc rewrite for each page lands as part of that page's parent decision in "P
 - [INVESTIGATE-system-platform-provisioning-layer](INVESTIGATE-system-platform-provisioning-layer.md) — the architectural umbrella above this execution work (what `platforms/*` should look like as a category).
 - [PLAN-platform-aks-destroy-kubeconfig-cleanup.md](../completed/PLAN-platform-aks-destroy-kubeconfig-cleanup.md) — destroy-side kubeconfig cleanup; the `03-destroy.sh` shape that future platforms inherit.
 - [INVESTIGATE-active-cluster-visibility-ux.md](../completed/INVESTIGATE-active-cluster-visibility-ux.md) — once we have multiple platforms, "which cluster am I about to deploy to?" becomes more pressing. Visibility UX is a prerequisite for confidently using multiple `platforms/*` flows.
-- [INVESTIGATE-system-remote-deployment-targets](INVESTIGATE-system-remote-deployment-targets.md) — remote-cluster targeting; the docs migration above can't finish until the supported target set is decided.
+- [INVESTIGATE-system-remote-deployment-targets](../completed/INVESTIGATE-system-remote-deployment-targets.md) — remote-cluster targeting; the docs migration above can't finish until the supported target set is decided.
 - PR #149 — landed `platforms/azure-aks/`, the template every other migrated platform should follow.
 - PR #150 — promoted "Hosts & Platforms" to top-level "Platforms" sidebar.

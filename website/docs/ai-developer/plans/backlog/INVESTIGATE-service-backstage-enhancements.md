@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-backstage-enhancements
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Backstage Enhancements
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Evaluate and prioritize additional Backstage features beyond the initial deployment (PLAN-002)
 

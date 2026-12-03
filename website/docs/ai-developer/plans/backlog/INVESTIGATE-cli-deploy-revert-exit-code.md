@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: cli-deploy-revert-exit-code
+status: backlog
+owner: tor-agent
+---
+
 # `uis deploy` reports one exit code for two different outcomes
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: An operator or a script can tell "the topology change failed" apart from "the topology
 change worked and the service deploy that followed it did not".

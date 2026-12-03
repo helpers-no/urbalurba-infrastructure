@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-helm-chart-version-pinning
+status: backlog
+owner: tor-agent
+investigation: system-version-pinning
+---
+
 # Fix: 16 of 24 Helm-based services take whatever the chart repo serves that day
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Every `helm upgrade --install` in UIS names the chart version it was
 tested with.

@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-monitor-definitions-with-services
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: should a service bring its own availability probe, and can Uptime Kuma accept one?
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide how the external watchdog's monitors get created and stay in
 sync as UIS gains services — before `002` hand-creates twenty of them.

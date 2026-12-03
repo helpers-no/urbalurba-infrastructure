@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-observability-002-alert-baseline
+status: backlog
+owner: tor-agent
+investigation: system-observability
+---
+
 # Baseline alert rules, and somewhere for them to go
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — deployed and delivering on the reference installation; 48h quiet period running
+*Status note:* deployed and delivering on the reference installation; 48h quiet period running
 
 **Goal**: `uis stack install observability` produces a platform that **tells you
 before things break**, not one that records that they did.

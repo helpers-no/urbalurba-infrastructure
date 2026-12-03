@@ -1,6 +1,11 @@
 ---
 title: INVESTIGATE — merges to main that produce no build
 sidebar_label: INVESTIGATE — merges without builds
+schema: urb-plan/1
+kind: investigation
+ref: merges-that-build-nothing
+status: backlog
+owner: tor-agent
 ---
 
 # Investigate: a merge to `main` that publishes no image, and says nothing
@@ -9,7 +14,7 @@ sidebar_label: INVESTIGATE — merges without builds
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — open, cause not established
+*Status note:* open, cause not established
 
 🔵 Filed 2026-09-29 after it happened twice in one afternoon.
 

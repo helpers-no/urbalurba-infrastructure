@@ -1,6 +1,11 @@
 ---
 title: INVESTIGATE — a declarative Provision applied by ArgoCD
 sidebar_label: INVESTIGATE — Provision declaration
+schema: urb-plan/1
+kind: investigation
+ref: provisioning-declaration
+status: backlog
+owner: tor-agent
 ---
 
 # Investigate: a declarative `Provision`, applied by ArgoCD, for every UIS service
@@ -9,7 +14,7 @@ sidebar_label: INVESTIGATE — Provision declaration
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — evaluation only, decision is the maintainer's
+*Status note:* evaluation only, decision is the maintainer's
 
 🔵 Filed 2026-09-29 from `urb-agents#1695`, a proposal from Terje via `urb-agents-console`, following #1677 and #1692.
 

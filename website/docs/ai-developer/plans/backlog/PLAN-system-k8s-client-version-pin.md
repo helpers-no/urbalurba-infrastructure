@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-k8s-client-version-pin
+status: backlog
+owner: tor-agent
+---
+
 # Fix: the provision-host ships a Kubernetes client 12 major versions too old
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: The Ansible layer talks to the cluster with a client the collection
 actually supports, and that version is pinned rather than inherited.

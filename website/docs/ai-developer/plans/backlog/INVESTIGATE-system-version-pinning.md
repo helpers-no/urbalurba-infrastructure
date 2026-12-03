@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-version-pinning
+status: backlog
+owner: tor-agent
+---
+
 # INVESTIGATE: Version Pinning for Helm Charts and Container Images
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -5,7 +13,6 @@
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
 **Created**: 2026-02-27
-**Status**: Backlog
 **Related**: [INVESTIGATE-system-service-version-metadata](INVESTIGATE-system-service-version-metadata.md) — different angle on versions (in-service display metadata rather than upstream chart/image pins). The two can be designed together: a pinned chart version and a service-script declared version are the same fact from two surfaces.
 
 ## Problem Statement

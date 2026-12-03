@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-error-paths-audit
+status: backlog
+owner: tor-agent
+---
+
 # Plan: one deliberate pass over the error paths
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — 1.6 and 1.7 done and shipped (1.6.24), found while doing
+*Status note:* 1.6 and 1.7 done and shipped (1.6.24), found while doing
 something else; the deliberate pass (1.1-1.5) is still open, and 1.8 is new.
 
 **Goal**: Every path that runs only when something has already failed is

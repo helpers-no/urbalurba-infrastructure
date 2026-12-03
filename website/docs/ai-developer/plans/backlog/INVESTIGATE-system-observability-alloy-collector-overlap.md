@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-observability-alloy-collector-overlap
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Alloy and the OTel Collector — the consequences nobody scheduled
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -5,8 +13,6 @@
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
 **Created**: 2026-08-22
-
-## Status: Backlog
 
 **Goal**: Act on the consequences the Alloy decision recorded and nobody followed
 up — and settle the collector's future against the multi-cloud requirement rather

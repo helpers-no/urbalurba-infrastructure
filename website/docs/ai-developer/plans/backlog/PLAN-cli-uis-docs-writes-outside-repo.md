@@ -5,6 +5,10 @@ type: PLAN
 area: cli
 severity: medium
 created: 2026-08-23
+schema: urb-plan/1
+kind: plan
+ref: cli-uis-docs-writes-outside-repo
+owner: tor-agent
 ---
 
 # `./uis docs` writes outside the repo and reports success

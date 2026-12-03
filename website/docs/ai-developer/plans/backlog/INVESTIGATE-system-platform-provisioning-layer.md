@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-platform-provisioning-layer
+status: backlog
+owner: tor-agent
+---
+
 # INVESTIGATE: Platform Provisioning Layer
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -6,7 +14,7 @@
 
 **Created**: 2026-04-09
 **Updated**: 2026-05-11
-**Status**: ACTIVE — **AKS Step 1 verified end-to-end 2026-05-11**. PLAN-002 (secrets parity) closed via PR #149; the four-PLAN AKS novice-onboarding sequence shipped via PRs #154/#155/#156, hardened in #157/#158. `platforms/azure-aks/` is now the production AKS path. Direction (per maintainer, 2026-05-07): helpers.no's Microsoft nonprofit grant funds atlas-on-AKS as the load-bearing end-state. AKS-only focus; other platforms (gke, eks, microk8s-vm/metal/rpi) deferred until a concrete consumer surfaces. Next concrete work: Step 2 (operational tooling — start/stop/scale wrappers so the cluster doesn't bill 24/7).
+*Status note:* **AKS Step 1 verified end-to-end 2026-05-11**. PLAN-002 (secrets parity) closed via PR #149; the four-PLAN AKS novice-onboarding sequence shipped via PRs #154/#155/#156, hardened in #157/#158. `platforms/azure-aks/` is now the production AKS path. Direction (per maintainer, 2026-05-07): helpers.no's Microsoft nonprofit grant funds atlas-on-AKS as the load-bearing end-state. AKS-only focus; other platforms (gke, eks, microk8s-vm/metal/rpi) deferred until a concrete consumer surfaces. Next concrete work: Step 2 (operational tooling — start/stop/scale wrappers so the cluster doesn't bill 24/7).
 
 ---
 
@@ -302,7 +310,7 @@ referenced from all platform post-apply scripts.
 ## Related
 
 - [INVESTIGATE-system-migrate-hosts-to-platforms.md](INVESTIGATE-system-migrate-hosts-to-platforms.md) — the concrete execution work that runs under this architectural umbrella; per-platform keep-or-retire decisions live there.
-- [INVESTIGATE-system-remote-deployment-targets.md](INVESTIGATE-system-remote-deployment-targets.md) — target management UX (`./uis target` commands)
+- [INVESTIGATE-system-remote-deployment-targets.md](../completed/INVESTIGATE-system-remote-deployment-targets.md) — target management UX (`./uis target` commands)
 - [INVESTIGATE-system-provision-host-tools-and-auth.md](INVESTIGATE-system-provision-host-tools-and-auth.md) — tool installation and cloud auth inside provision-host
 - `platforms/azure-aks/README.md` — AKS platform documentation
 - `hosts/azure-aks/` — original bash scripts being replaced

@@ -15,12 +15,8 @@ Investigations and plans waiting for implementation, sorted by last updated date
 
 | Document | Goal | Updated |
 |----------|------|---------|
-| [Plan: Epinio's Dex connector against this platform's identity providers](PLAN-service-epinio-003-identity.md) | wire Epinio's own bundled Dex to up to three identity providers (GitHub, | 2026-10-30 |
 | [github-runner: scale-to-zero and capacity-aware scheduling](INVESTIGATE-service-github-runner-scale-and-scheduling.md) | — | 2026-10-30 |
 | [INVESTIGATE backlog — priority view](1PRIORITY.md) | — | 2026-10-30 |
-| [Plan: Epinio's S3 backend is this platform's own Garage, not bundled SeaweedFS](PLAN-service-epinio-004-object-storage.md) | replace the Epinio chart's bundled SeaweedFS object store with this platform's | 2026-10-29 |
-| [Investigate: Traefik's ClusterIP doesn't present the right certificate for a direct in-cluster strict-TLS connection](INVESTIGATE-system-traefik-incluster-sni.md) | figure out how an in-cluster workload reaches another `HostRegexp`-routed | 2026-10-29 |
-| [Plan: a generic external route for a pushed Epinio app](PLAN-service-epinio-005-external-route.md) | give an Epinio-pushed application a tunnel-reachable external route. Epinio's | 2026-10-27 |
 | [Investigate: generic monitoring + patch/image-currency tracking for pod-based UIS services](INVESTIGATE-system-pod-service-health-and-currency.md) | Decide whether/how UIS should have a generic mechanism, analogous to | 2026-10-26 |
 | [Investigate: sitespeed.io for page-speed testing, user journeys, CI gating and monitoring](INVESTIGATE-service-sitespeedio.md) | answer whether sitespeed.io (engine: Browsertime) fits UIS for four related but | 2026-10-26 |
 | [Investigate: Epinio Deploy Path for UIS](INVESTIGATE-service-epinio-deploy-path.md) | Decide how UIS itself (CLI surface, service layout, docs) should incorporate | 2026-10-26 |
@@ -52,7 +48,6 @@ Investigations and plans waiting for implementation, sorted by last updated date
 | [Investigate: exposure is a property of the tunnel, not of the service — and exactly one service has a login](INVESTIGATE-service-exposure-and-auth.md) | Decide how a UIS service becomes reachable from the internet, and what | 2026-09-18 |
 | [Plan: a command that loads the data, and a command that reports on it](PLAN-cli-load-and-report-on-application-data.md) | — | 2026-09-14 |
 | [Plan: one deliberate pass over the error paths](PLAN-system-error-paths-audit.md) | Every path that runs only when something has already failed is | 2026-09-12 |
-| [Plan: the definition is pinned by digest, the code that runs is not](PLAN-dagster-code-location-digest.md) | `uis template install` must record, print, and — if the chart allows | 2026-09-12 |
 | [Plan: `uis undeploy` exits 0 and keeps the data](PLAN-cli-undeploy-leaves-state.md) | after an undeploy, an operator must know exactly what still exists — | 2026-09-12 |
 | [Plan: the install verifies the IngressRoute was created, not that it routes](PLAN-cli-ingress-verifies-creation-not-routing.md) | an install must not report a working URL for a route that cannot serve | 2026-09-12 |
 | [Plan: `uis dagster run` launches duplicates silently](PLAN-cli-dagster-run-duplicate-guard.md) | launching a job that is already running must be a deliberate act, not | 2026-09-12 |
@@ -121,14 +116,12 @@ Investigations and plans waiting for implementation, sorted by last updated date
 | [Investigate: First UIS Stack Template](INVESTIGATE-templates-first-uis-template.md) | Decide which UIS stack template to create first, then build it as the reference implementation for `uis template`. | 2026-05-15 |
 | [INVESTIGATE: Version Pinning for Helm Charts and Container Images](INVESTIGATE-system-version-pinning.md) | Everything works today, but 18 of 21 Helm charts and several container images have no version pinning. Any upstream release — intentional or accidental — can break the system without warning. A single `./uis deploy` could pull a new chart version with breaking changes. | 2026-05-15 |
 | [Investigate: Version Metadata in Service Scripts](INVESTIGATE-system-service-version-metadata.md) | Decide how service scripts should expose version information for docs generation and CLI display | 2026-05-15 |
-| [INVESTIGATE: Remote Deployment Targets & Target Management](INVESTIGATE-system-remote-deployment-targets.md) | — | 2026-05-15 |
 | [INVESTIGATE: Provision-Host Tools and Provider Authentication](INVESTIGATE-system-provision-host-tools-and-auth.md) | — | 2026-05-15 |
-| [Notes for installing EspoCRM in UIS](INVESTIGATE-service-espocrm.md) | — | 2026-05-15 |
+| [](INVESTIGATE-service-espocrm.md) | — | 2026-05-15 |
 | [Investigate: Enonic Deployment (apps + content)](INVESTIGATE-service-enonic-deployment.md) | Design how artefacts get into the Enonic XP instance running in UIS. Two related artefact types: | 2026-05-15 |
 | [Investigate: Add an email/SMTP capability to UIS](INVESTIGATE-service-email-smtp.md) | Provide a single, project-wide way to send email from UIS-deployed services. Today no UIS service can send email because there is no SMTP relay deployed in the cluster and no shared `SMTP_*` configuration in the secrets layer. This blocks user-onboarding flows in several services we already ship (and several we plan to add). Decide whether to host an SMTP relay inside UIS (dev-only catcher, prod-ish relay) or to point all services at an external provider via shared SMTP credentials, then wire up the chosen pattern once so every service consumes it the same way. | 2026-05-15 |
 | [Investigate: Backstage Enhancements](INVESTIGATE-service-backstage-enhancements.md) | Evaluate and prioritize additional Backstage features beyond the initial deployment (PLAN-002) | 2026-05-15 |
 | [Investigate: Backstage Authentik OIDC Authentication](INVESTIGATE-service-backstage-auth.md) | Investigate adding Authentik OIDC authentication to Backstage (replacing guest access) | 2026-05-15 |
-| [INVESTIGATE: Authentik User Config Migration](INVESTIGATE-service-authentik-user-config.md) | User-configurable Authentik data (test users, domains, protected services, OAuth apps) is hardcoded in `manifests/` where users shouldn't be editing files. This data should live in `.uis.extend/` so users can customize their setup without touching infrastructure code. | 2026-05-15 |
 | [INVESTIGATE: Tailscale as cross-cluster backbone](INVESTIGATE-network-tailscale-cross-cluster-backbone.md) | — | 2026-05-15 |
 | [Investigate: Surface in-cluster service port on `services.json`](INVESTIGATE-docs-services-in-cluster-port.md) | Add the primary in-cluster Kubernetes Service port to each service entry in `website/src/data/services.json` so that downstream consumers (documentation generators, template tooling, dashboards) can render accurate `<service>.<namespace>.svc.cluster.local:<port>` references without hardcoding per-service ports or guessing from conventions. | 2026-05-15 |
 | [Investigate: Docs Markdown Generator Update Logic](INVESTIGATE-docs-markdown-update-logic.md) | Add logic to `uis-docs-markdown.sh` to update metadata-driven sections of existing markdown pages without overwriting manually written content | 2026-05-15 |

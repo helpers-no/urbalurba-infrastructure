@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: secrets-template-defaults-clarity
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Make `00-common-values.env.template` defaults visibly sourced from `default-secrets.env`
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Eliminate the silent-overwrite confusion in the secrets-template flow. A reader of `provision-host/uis/templates/secrets-templates/00-common-values.env.template` should see, at the line where a `DEFAULT_*` value is defined, that the value is auto-populated from `provision-host/uis/templates/default-secrets.env` at init time. Today the template ships with placeholder values (e.g. `DEFAULT_ADMIN_PASSWORD=TestPassword@123`) that are sed-overwritten by the seven canonical values from `default-secrets.env` during `init_secrets()` — the substitution is invisible to a contributor reading either file in isolation.
 

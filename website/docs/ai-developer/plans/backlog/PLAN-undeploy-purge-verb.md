@@ -1,6 +1,11 @@
 ---
 title: PLAN — a undeploy --purge verb for the data a service leaves behind
 sidebar_label: PLAN — undeploy --purge
+schema: urb-plan/1
+kind: plan
+ref: undeploy-purge-verb
+status: backlog
+owner: tor-agent
 ---
 
 # Plan: `uis undeploy <service> --purge`
@@ -8,8 +13,6 @@ sidebar_label: PLAN — undeploy --purge
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 🔵 Filed 2026-09-29 at imac's request (`urb-agents#1725`), after it followed the documented remedy exactly and could not use it.
 

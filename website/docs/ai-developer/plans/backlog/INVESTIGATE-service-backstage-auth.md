@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-backstage-auth
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Backstage Authentik OIDC Authentication
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Investigate adding Authentik OIDC authentication to Backstage (replacing guest access)
 

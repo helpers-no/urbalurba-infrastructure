@@ -1,6 +1,11 @@
 ---
 title: PLAN — two Postgres defaults, so they are always set
 sidebar_label: PLAN — Postgres defaults
+schema: urb-plan/1
+kind: plan
+ref: postgres-observability-and-blast-radius
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — two Postgres defaults, so they are always set
@@ -8,8 +13,6 @@ sidebar_label: PLAN — Postgres defaults
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 🔵 **Filed 2026-09-21 on Terje's explicit instruction, via ops (`urb-agents#1312`): "add it to its backlog and not do it now."** Nothing here is started or scheduled. Both settings are cheap now and expensive later, and neither is urgent.
 

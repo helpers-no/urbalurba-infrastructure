@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-epinio-003-identity
+status: completed
+owner: tor-agent
+completed: 2026-12-03
+---
+
 # Plan: Epinio's Dex connector against this platform's identity providers
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Verified live end to end for the Authentik connector on BOTH platforms — Rancher Desktop (`urb-agents#2056`, `#2057`, `1.6.258`) and Proxmox (`urb-agents#2058`, `1.6.260`): real sign-in, a real `epinio login` token exchange, push, deploy, expose, and a user outside any mapped group correctly walled off. Okta is out of scope for now (needs a real tenant). GitHub connector verified short of browser login.
+*Status note:* Verified live end to end for the Authentik connector on BOTH platforms — Rancher Desktop (`urb-agents#2056`, `#2057`, `1.6.258`) and Proxmox (`urb-agents#2058`, `1.6.260`): real sign-in, a real `epinio login` token exchange, push, deploy, expose, and a user outside any mapped group correctly walled off. Okta is out of scope for now (needs a real tenant). GitHub connector verified short of browser login.
 
 **Goal**: wire Epinio's own bundled Dex to up to three identity providers (GitHub,
 Authentik, Okta), each mapping its own groups/teams to namespace roles, instead of
@@ -15,8 +24,8 @@ playbook first shipped — this is the piece it always deferred.
 gates 17 (GitHub) and 18 (Authentik, Okta), proven live there. Full gate-by-gate record:
 `INVESTIGATE-host-epinio-rollout.md` in `terchris/home`. Migrated via `urb-agents#2040`.
 
-**Related**: [PLAN-service-epinio-001-install](../completed/PLAN-service-epinio-001-install.md),
-[PLAN-service-epinio-004-object-storage](./PLAN-service-epinio-004-object-storage.md)
+**Related**: [PLAN-service-epinio-001-install](PLAN-service-epinio-001-install.md),
+[PLAN-service-epinio-004-object-storage](PLAN-service-epinio-004-object-storage.md)
 
 **Created**: 2026-10-27
 
@@ -160,13 +169,13 @@ fixed, one bigger blocker found and NOT fixed here:**
   and got the identical wrong certificate — the log line turned out to be about a
   different Traefik concept (`TLSOptions` resolution) entirely, confirmed by reading
   Traefik's own source. The real mechanism is still not found; see
-  [INVESTIGATE-system-traefik-incluster-sni](./INVESTIGATE-system-traefik-incluster-sni.md)
+  [INVESTIGATE-system-traefik-incluster-sni](INVESTIGATE-system-traefik-incluster-sni.md)
   for the full retraction and what live instrumentation is actually needed next.
 
 **Authentik connector — re-tested again 2026-10-28 (`urb-agents#2051`), the TLS blocker confirmed
 fixed live, one more real bug found right behind it:**
 
-- The `TLSStore` workaround ([INVESTIGATE-system-traefik-incluster-sni.md](./INVESTIGATE-system-traefik-incluster-sni.md))
+- The `TLSStore` workaround ([INVESTIGATE-system-traefik-incluster-sni.md](INVESTIGATE-system-traefik-incluster-sni.md))
   is **confirmed working**: fresh deploy on `1.6.255`, host-side and in-cluster SNI probes both
   return the real `authentik-server-tls` certificate instead of Traefik's default — matching
   serial/fingerprint exactly, not inferred.
@@ -263,3 +272,7 @@ namespace this group creates", and this static form cannot express that.
   confirmed in Dex's source. Cosmetic as far as anyone can tell.
 - Okta, which needs a real tenant. Out of scope for now.
 - Building on arm64 (ops' gate 16) is untested here; the verified build ran on x86.
+
+## How it ended
+
+completed

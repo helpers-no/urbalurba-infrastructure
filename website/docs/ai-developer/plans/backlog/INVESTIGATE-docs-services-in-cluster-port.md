@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: docs-services-in-cluster-port
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Surface in-cluster service port on `services.json`
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Add the primary in-cluster Kubernetes Service port to each service entry in `website/src/data/services.json` so that downstream consumers (documentation generators, template tooling, dashboards) can render accurate `<service>.<namespace>.svc.cluster.local:<port>` references without hardcoding per-service ports or guessing from conventions.
 

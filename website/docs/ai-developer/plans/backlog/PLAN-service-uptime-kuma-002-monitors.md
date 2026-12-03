@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-uptime-kuma-002-monitors
+status: backlog
+owner: tor-agent
+investigation: service-uptime-kuma
+---
+
 # Define what the watchdog watches
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — all 19 monitors defined and reconciling; **nothing notifies
+*Status note:* all 19 monitors defined and reconciling; **nothing notifies
 anyone yet, and no monitor has been seen to go red**
 
 **How they are defined changed.** When this plan was written the assumption was

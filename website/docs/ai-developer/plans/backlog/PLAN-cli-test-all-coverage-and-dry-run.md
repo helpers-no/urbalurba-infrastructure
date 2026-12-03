@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-test-all-coverage-and-dry-run
+status: backlog
+owner: tor-agent
+investigation: system-verification-playbooks-usage
+---
+
 # Fix: `test-all` hides work in `--dry-run` and skips a service permanently
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: `test-all` reports what it will do and what it did not do.
 

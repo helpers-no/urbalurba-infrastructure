@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-pin-provisioned-binaries
+status: backlog
+owner: tor-agent
+---
+
 # Plan: pin and verify the binaries the image installs
 
 ## 🔴 The argument changed on 2026-09-10: an unpinned binary made the build red

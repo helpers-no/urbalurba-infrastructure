@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-configure-postgresql-purge
+status: backlog
+owner: tor-agent
+---
+
 # Plan: `configure postgresql --purge`, or an honest refusal
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: A per-app database, its owning role, and the Secret written by
 `configure postgresql --secret-name-prefix` can be removed by a UIS command — or

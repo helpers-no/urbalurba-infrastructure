@@ -4,6 +4,10 @@ created: 2026-05-13
 source: talk52 F10 (UIS-USER1 Message 12)
 related:
   - PLAN-network-cloudflare-port-and-docs-lift-up.md
+schema: urb-plan/1
+kind: investigation
+ref: cli-network-export-import
+owner: tor-agent
 ---
 
 # INVESTIGATE: `uis network export/import <provider>` for portable provider state

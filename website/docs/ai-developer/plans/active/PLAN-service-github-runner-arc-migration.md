@@ -1,10 +1,15 @@
 ---
 title: "github-runner: migrate to Actions Runner Controller (ARC) for scale-to-zero + capacity-aware scheduling"
-status: backlog
+status: active
 type: PLAN
 area: service
 severity: medium
 created: 2026-10-30
+schema: urb-plan/1
+kind: plan
+ref: service-github-runner-arc-migration
+owner: tor-agent
+started: 2026-12-03
 ---
 
 # github-runner: migrate to Actions Runner Controller (ARC)

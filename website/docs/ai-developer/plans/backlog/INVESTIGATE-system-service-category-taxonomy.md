@@ -5,11 +5,15 @@ type: INVESTIGATE
 area: system
 severity: low
 created: 2026-08-24
+schema: urb-plan/1
+kind: investigation
+ref: system-service-category-taxonomy
+owner: tor-agent
 ---
 
 # Service-category taxonomy — mixed axes, and where orchestrators belong
 
-**Status**: Backlog, **deferred** — Terje, 2026-08-24: *"look into later."*
+*Status note:* **deferred** — Terje, 2026-08-24: *"look into later."*
 **Priority**: Low. Page tidiness, not a functional gap.
 **Triggered by**: Dagster → `ANALYTICS` and Temporal → `INTEGRATION` looking
 arbitrary next to each other on the services page.

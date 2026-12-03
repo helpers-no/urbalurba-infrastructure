@@ -1,6 +1,11 @@
 ---
 title: INVESTIGATE — replacing MinIO with Garage
 sidebar_label: INVESTIGATE — MinIO to Garage
+schema: urb-plan/1
+kind: investigation
+ref: service-minio-to-garage
+status: backlog
+owner: tor-agent
 ---
 
 # Investigate: should UIS replace MinIO with Garage as its object store?
@@ -9,7 +14,7 @@ sidebar_label: INVESTIGATE — MinIO to Garage
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Decided by Terje, 2026-10-01. Building.
+*Status note:* Decided by Terje, 2026-10-01. Building.
 
 > *"i think that we now need to do the minio replacement"* — Terje, same day as the withdrawal finding below.
 

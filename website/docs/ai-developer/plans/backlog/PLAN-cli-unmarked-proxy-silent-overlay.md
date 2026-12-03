@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-unmarked-proxy-silent-overlay
+status: backlog
+owner: tor-agent
+---
+
 # Plan: an unmarked proxy and no StatefulSet is the one revert that warns nothing
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: `uis deploy <svc>` cannot roll out an in-cluster workload on top of a
 still-running proxy without saying so.

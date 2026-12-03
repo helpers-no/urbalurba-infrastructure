@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-observability
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Observability — the stack deploys, but the signals don't arrive
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Make a UIS deployment actually observable. The observability stack
 installs and reports healthy, but no telemetry reaches it — there are no alert
@@ -12,7 +18,7 @@ rules, no log collection, and nothing outside Kubernetes is monitored. This
 investigation documents the gaps with reproducible evidence and proposes five
 ordered plans.
 
-**Related**: [INVESTIGATE-system-remote-deployment-targets](./INVESTIGATE-system-remote-deployment-targets.md),
+**Related**: [INVESTIGATE-system-remote-deployment-targets](../completed/INVESTIGATE-system-remote-deployment-targets.md),
 [INVESTIGATE-cli-stack-profiles](./INVESTIGATE-cli-stack-profiles.md) — the
 install-shape and testing companion to this document; it answers Q3 and Q4 below
 and corrects Q4's original premise

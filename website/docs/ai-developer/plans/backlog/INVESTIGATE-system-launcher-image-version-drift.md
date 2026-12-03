@@ -5,6 +5,10 @@ type: INVESTIGATE
 area: system
 severity: high
 created: 2026-08-25
+schema: urb-plan/1
+kind: investigation
+ref: system-launcher-image-version-drift
+owner: tor-agent
 ---
 
 # The launcher and the image are versioned independently, and nothing notices

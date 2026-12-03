@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-openbao
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: OpenBao — deployable on a laptop, and the same interface in production
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -5,8 +13,6 @@
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
 **Created**: 2026-08-14
-
-## Status: Backlog
 
 ---
 

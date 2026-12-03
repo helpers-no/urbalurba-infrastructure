@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-enonic-deployment
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Enonic Deployment (apps + content)
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Design how artefacts get into the Enonic XP instance running in UIS. Two related artefact types:
 

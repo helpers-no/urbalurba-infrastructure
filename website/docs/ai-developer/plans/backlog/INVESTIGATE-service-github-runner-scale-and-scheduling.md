@@ -5,6 +5,10 @@ type: INVESTIGATE
 area: service
 severity: medium
 created: 2026-10-30
+schema: urb-plan/1
+kind: investigation
+ref: service-github-runner-scale-and-scheduling
+owner: tor-agent
 ---
 
 # github-runner: scale-to-zero and capacity-aware scheduling

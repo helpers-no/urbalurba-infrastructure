@@ -1,6 +1,11 @@
 ---
 title: PLAN — an API should point at its own documentation
 sidebar_label: PLAN — API docs Link header
+schema: urb-plan/1
+kind: plan
+ref: api-docs-link-header
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — an API should point at its own documentation
@@ -8,8 +13,6 @@ sidebar_label: PLAN — API docs Link header
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 🔵 **Filed 2026-09-23 from `urb-agents#1423`.** The immediate need is already met at the edge — see [the Cloudflare setup guide](../../../networking/cloudflare-setup.md). This is the UIS-native version, and it is worth doing only because the edge version is per-zone and dashboard-managed.
 

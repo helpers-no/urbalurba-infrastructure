@@ -1,6 +1,14 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: docs-customer-onboarding-database
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: customer onboarding flow for "I need a database for my app"
 
-**Status**: Draft / not yet scheduled.
+*Status note:* Draft / not yet scheduled.
 **Source**: First end-to-end walkthrough with a UIS customer (the Railway Next.js rewrite at `helpers/railway/`). The conversation lives at `helpers/railway/talk/talk.md`.
 **Triggered by**: Railway's full DB + PostgREST + JWT provisioning (Phases 1–4) completed successfully but took non-obvious workarounds at eleven distinct points (F1–F11). F1–F7 surfaced in Phase 1 (database + DDL). F8–F10 surfaced in Phases 3–4 (PostgREST deploy + JWT auth). F11 surfaced after handover, when the customer had to mint a staff JWT for their admin UI without platform help. The pattern is reproducible — any future customer doing the same task will hit the same friction unless we make the path explicit.
 

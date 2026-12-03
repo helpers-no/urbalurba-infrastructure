@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-public-repo-internal-detail
+status: backlog
+owner: tor-agent
+---
+
 # Plan: this repository is public and names one installation's private network
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: Decide what a public repository may say about the installation it was
 developed on, and make the answer mechanical rather than remembered.

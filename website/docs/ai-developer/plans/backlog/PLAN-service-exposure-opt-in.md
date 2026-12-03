@@ -1,6 +1,11 @@
 ---
 title: PLAN — a service is not public unless it says so
 sidebar_label: PLAN — exposure opt-in
+schema: urb-plan/1
+kind: plan
+ref: service-exposure-opt-in
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — a service is not public unless it says so
@@ -8,8 +13,6 @@ sidebar_label: PLAN — exposure opt-in
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Make public reachability a property a service **declares**, instead of a
 consequence of a wildcard route existing. Today every IngressRoute in the

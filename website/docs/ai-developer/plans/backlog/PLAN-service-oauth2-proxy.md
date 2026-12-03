@@ -1,6 +1,11 @@
 ---
 title: PLAN — oauth2-proxy as a UIS service
 sidebar_label: PLAN — oauth2-proxy service
+schema: urb-plan/1
+kind: plan
+ref: service-oauth2-proxy
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — oauth2-proxy as a UIS service
@@ -8,8 +13,6 @@ sidebar_label: PLAN — oauth2-proxy service
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Ship `oauth2-proxy` as an ordinary UIS service — `uis enable
 oauth2-proxy`, a playbook, a probe, a docs page — so a service can be put behind

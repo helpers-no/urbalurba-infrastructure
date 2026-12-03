@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-dependencies-shim-services
+status: backlog
+owner: tor-agent
+---
+
 # Declare external dependencies as shim Services
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Every dependency UIS has on something outside the cluster is declared
 as a `Service` with explicit `Endpoints`, so that discovery, monitoring and

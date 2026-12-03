@@ -1,6 +1,11 @@
 ---
 title: PLAN — a secret change must reach the running pod
 sidebar_label: PLAN — secret propagation
+schema: urb-plan/1
+kind: plan
+ref: secret-version-propagation
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — a secret change must reach the running pod
@@ -8,8 +13,6 @@ sidebar_label: PLAN — secret propagation
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: nine pod templates read `urbalurba-secrets` through a `secretKeyRef` and carry nothing that changes when that secret does. Give them the same treatment oauth2-proxy and PostgREST already have — or a better, single mechanism.
 
