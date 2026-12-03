@@ -4,7 +4,10 @@
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Active
+## Status: Completed — merged `helpers-no/urbalurba-infrastructure#667`, 2026-12-03.
+Confirmed on `main` after `generate-uis-docs.yml` regenerated the index pages: zero
+`[---]` rows remain anywhere (`git show origin/main:.../backlog/index.md` etc.), and
+`PLAN-api-docs-link-header.md`'s previously-empty Goal column is populated too.
 
 **Goal**: Make `uis-docs-plan-indexes.sh`'s title and field extraction independent of
 whether a plan file has a YAML front-matter block, so this repository's plan index
