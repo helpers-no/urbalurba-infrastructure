@@ -61,6 +61,17 @@ else
     fail_test "expected exactly one socat listener, on 3900, and none on 3901" "RPC is out of scope - see the template's own header"
 fi
 
+start_test "🔴 no decorative exec-target container on the dxflrs/garage image (found live on the TEST cluster, urb-agents#2407: that image has no shell, no sleep — CrashLoopBackOff forever, taking the whole pod's readiness, and the Service's only endpoint, down with it)"
+# Scoped to the YAML body, AFTER the Jinja comment block that explains the bug
+# this guards against - that comment itself names "dxflrs/garage", and a naive
+# whole-file grep would flag its own explanation as if it were still shipped.
+_yaml_body="$(awk '/^-#\}$/{f=1; next} f' "$TEMPLATE")"
+if grep -qF 'dxflrs/garage' <<< "$_yaml_body"; then
+    fail_test "the dxflrs/garage image is still used by a container in the rendered manifest" "that image ships no shell and no 'sleep' binary - 'command: [sleep, infinity]' on it crashloops forever; pod readiness is AND-of-all-containers, so a crashing placeholder container takes socat-api's otherwise-healthy readiness down with it, and the Service ends up with zero endpoints"
+else
+    pass_test
+fi
+
 print_test_section "The stand-down generalisation: a Deployment, not just a StatefulSet"
 
 start_test "control: 900-external-service-proxy.yml exists and still scales a StatefulSet"
