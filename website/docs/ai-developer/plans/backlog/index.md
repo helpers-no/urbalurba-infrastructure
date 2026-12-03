@@ -16,7 +16,7 @@ Investigations and plans waiting for implementation, sorted by last updated date
 | Document | Goal | Updated |
 |----------|------|---------|
 | [Plan: Epinio's Dex connector against this platform's identity providers](PLAN-service-epinio-003-identity.md) | wire Epinio's own bundled Dex to up to three identity providers (GitHub, | 2026-10-30 |
-| [---](INVESTIGATE-service-github-runner-scale-and-scheduling.md) | — | 2026-10-30 |
+| [github-runner: scale-to-zero and capacity-aware scheduling](INVESTIGATE-service-github-runner-scale-and-scheduling.md) | — | 2026-10-30 |
 | [INVESTIGATE backlog — priority view](1PRIORITY.md) | — | 2026-10-30 |
 | [Plan: Epinio's S3 backend is this platform's own Garage, not bundled SeaweedFS](PLAN-service-epinio-004-object-storage.md) | replace the Epinio chart's bundled SeaweedFS object store with this platform's | 2026-10-29 |
 | [Investigate: Traefik's ClusterIP doesn't present the right certificate for a direct in-cluster strict-TLS connection](INVESTIGATE-system-traefik-incluster-sni.md) | figure out how an in-cluster workload reaches another `HostRegexp`-routed | 2026-10-29 |
@@ -36,19 +36,19 @@ Investigations and plans waiting for implementation, sorted by last updated date
 | [Investigate: SemaphoreUI as a UIS service](INVESTIGATE-service-semaphore.md) | Make [SemaphoreUI](https://semaphoreui.com) — a web UI and API for running | 2026-10-05 |
 | [Investigate: OpenBao — deployable on a laptop, and the same interface in production](INVESTIGATE-service-openbao.md) | — | 2026-10-05 |
 | [Investigate: Dagster Orchestration Platform for UIS](INVESTIGATE-service-dagster.md) | UIS today has no data-pipeline orchestrator. Applications that need to ingest, transform, and catalogue data have three options — each with drawbacks: | 2026-10-05 |
-| [---](PLAN-secrets-ansible-credentials-in-output.md) | — | 2026-10-01 |
-| [---](INVESTIGATE-system-loki-tempo-minio-dependency.md) | — | 2026-10-01 |
-| [---](INVESTIGATE-service-minio-to-garage.md) | — | 2026-10-01 |
-| [---](PLAN-undeploy-purge-verb.md) | — | 2026-09-29 |
-| [---](INVESTIGATE-provisioning-declaration.md) | — | 2026-09-29 |
-| [---](INVESTIGATE-merges-that-build-nothing.md) | — | 2026-09-29 |
-| [---](PLAN-declared-postgres-extensions.md) | — | 2026-09-24 |
-| [---](PLAN-secret-version-propagation.md) | nine pod templates read `urbalurba-secrets` through a `secretKeyRef` and carry nothing that changes when that secret does. Give them the same treatment oauth2-proxy and PostgREST already have — or a better, single mechanism. | 2026-09-23 |
-| [---](PLAN-install-reports-disarmed-schedules.md) | — | 2026-09-23 |
-| [---](PLAN-api-docs-link-header.md) | — | 2026-09-23 |
-| [---](PLAN-postgres-observability-and-blast-radius.md) | — | 2026-09-21 |
-| [---](PLAN-service-exposure-opt-in.md) | Make public reachability a property a service **declares**, instead of a | 2026-09-19 |
-| [---](PLAN-service-oauth2-proxy.md) | Ship `oauth2-proxy` as an ordinary UIS service — `uis enable | 2026-09-18 |
+| [Plan: stop failed Ansible tasks printing the credentials in their command](PLAN-secrets-ansible-credentials-in-output.md) | — | 2026-10-01 |
+| [Investigate: a live Loki (and possibly Tempo) instance stores data in MinIO, which UIS does not ship pointed there and cannot reinstall](INVESTIGATE-system-loki-tempo-minio-dependency.md) | — | 2026-10-01 |
+| [Investigate: should UIS replace MinIO with Garage as its object store?](INVESTIGATE-service-minio-to-garage.md) | — | 2026-10-01 |
+| [Plan: `uis undeploy <service> --purge`](PLAN-undeploy-purge-verb.md) | — | 2026-09-29 |
+| [Investigate: a declarative `Provision`, applied by ArgoCD, for every UIS service](INVESTIGATE-provisioning-declaration.md) | — | 2026-09-29 |
+| [Investigate: a merge to `main` that publishes no image, and says nothing](INVESTIGATE-merges-that-build-nothing.md) | — | 2026-09-29 |
+| [PLAN — an application should declare the extensions it needs](PLAN-declared-postgres-extensions.md) | an application declares the PostgreSQL extensions it needs, and `uis configure postgresql` installs them — from an allowlist — so a rebuild reproduces them. | 2026-09-24 |
+| [PLAN — a secret change must reach the running pod](PLAN-secret-version-propagation.md) | nine pod templates read `urbalurba-secrets` through a `secretKeyRef` and carry nothing that changes when that secret does. Give them the same treatment oauth2-proxy and PostgREST already have — or a better, single mechanism. | 2026-09-23 |
+| [PLAN — an install should say when it left a schedule disarmed](PLAN-install-reports-disarmed-schedules.md) | — | 2026-09-23 |
+| [PLAN — an API should point at its own documentation](PLAN-api-docs-link-header.md) | `uis` emits `Link: <docs>; rel="help"` on an application's API routes, from a value the application declares. | 2026-09-23 |
+| [PLAN — two Postgres defaults, so they are always set](PLAN-postgres-observability-and-blast-radius.md) | two settings in the UIS PostgreSQL default, so that an installation has them without anyone remembering to apply them. | 2026-09-21 |
+| [PLAN — a service is not public unless it says so](PLAN-service-exposure-opt-in.md) | Make public reachability a property a service **declares**, instead of a | 2026-09-19 |
+| [PLAN — oauth2-proxy as a UIS service](PLAN-service-oauth2-proxy.md) | Ship `oauth2-proxy` as an ordinary UIS service — `uis enable | 2026-09-18 |
 | [Investigate: exposure is a property of the tunnel, not of the service — and exactly one service has a login](INVESTIGATE-service-exposure-and-auth.md) | Decide how a UIS service becomes reachable from the internet, and what | 2026-09-18 |
 | [Plan: a command that loads the data, and a command that reports on it](PLAN-cli-load-and-report-on-application-data.md) | — | 2026-09-14 |
 | [Plan: one deliberate pass over the error paths](PLAN-system-error-paths-audit.md) | Every path that runs only when something has already failed is | 2026-09-12 |
@@ -74,23 +74,23 @@ Investigations and plans waiting for implementation, sorted by last updated date
 | [Deploy Uptime Kuma as an external watchdog](PLAN-service-uptime-kuma-001-deploy.md) | — | 2026-09-09 |
 | [Plan: The Grafana deploy gate reports the stack, not the race](PLAN-service-grafana-deploy-gate-fix.md) | Make `uis deploy grafana` succeed deterministically on a healthy stack, | 2026-09-09 |
 | [Plan: reject a valid `config:` key on the wrong service, at parse time](PLAN-templates-config-keys-per-service.md) | A template declaring a supported `config:` key on a service that does | 2026-09-08 |
-| [---](PLAN-ci-third-party-download-fails-the-whole-image-build.md) | — | 2026-09-08 |
+| [One flaky third-party download fails the entire image build](PLAN-ci-third-party-download-fails-the-whole-image-build.md) | — | 2026-09-08 |
 | [Investigate: install an application that spans several services, from one declaration](INVESTIGATE-templates-multi-surface-application.md) | Let one declaration install an application that needs *several* platform | 2026-09-08 |
 | [Declare external dependencies as shim Services](PLAN-system-dependencies-shim-services.md) | Every dependency UIS has on something outside the cluster is declared | 2026-09-07 |
 | [Ship neko as an optional add-on — the honest case for and against](PLAN-service-neko-001-optional-addon.md) | — | 2026-09-07 |
-| [---](INVESTIGATE-system-launcher-image-version-drift.md) | — | 2026-08-31 |
+| [The launcher and the image are versioned independently, and nothing notices](INVESTIGATE-system-launcher-image-version-drift.md) | — | 2026-08-31 |
 | [A workflow's `paths:` filter and what the job actually depends on drift apart, silently](INVESTIGATE-system-workflow-paths-filter-drift.md) | Decide how a workflow's declared `paths:` can be kept honest against what its job really | 2026-08-30 |
 | [`uis deploy` reports one exit code for two different outcomes](INVESTIGATE-cli-deploy-revert-exit-code.md) | An operator or a script can tell "the topology change failed" apart from "the topology | 2026-08-30 |
 | [Investigate: a green UIS test run must not depend on the development topology](INVESTIGATE-system-topology-coverage.md) | — | 2026-08-26 |
-| [---](PLAN-docs-remove-playbooks-name-a-pod-that-may-not-exist.md) | — | 2026-08-25 |
-| [---](PLAN-docs-external-services-has-no-user-facing-documentation.md) | — | 2026-08-25 |
-| [---](INVESTIGATE-system-assertions-cannot-distinguish-could-not-ask.md) | — | 2026-08-25 |
-| [---](PLAN-observability-podnotready-ignores-finished-pods.md) | — | 2026-08-24 |
-| [---](INVESTIGATE-system-service-category-taxonomy.md) | — | 2026-08-24 |
-| [---](INVESTIGATE-system-secrets-new-keys-on-existing-installs.md) | — | 2026-08-24 |
+| [Remove playbooks tell operators to exec into a pod that may not exist](PLAN-docs-remove-playbooks-name-a-pod-that-may-not-exist.md) | — | 2026-08-25 |
+| [`external-services` is undiscoverable — no user-facing documentation](PLAN-docs-external-services-has-no-user-facing-documentation.md) | — | 2026-08-25 |
+| [Verify assertions cannot distinguish "could not ask" from "answered wrongly"](INVESTIGATE-system-assertions-cannot-distinguish-could-not-ask.md) | — | 2026-08-25 |
+| [`PodNotReady` alerts forever on pods that have finished](PLAN-observability-podnotready-ignores-finished-pods.md) | — | 2026-08-24 |
+| [Service-category taxonomy — mixed axes, and where orchestrators belong](INVESTIGATE-system-service-category-taxonomy.md) | — | 2026-08-24 |
+| [How does an existing installation pick up a new service's secret keys?](INVESTIGATE-system-secrets-new-keys-on-existing-installs.md) | — | 2026-08-24 |
 | [Fix: the provisioning rules teach the `kubectl run --rm -i` idiom that loses output](PLAN-docs-provisioning-unsafe-test-idiom.md) | Stop the platform's own rules document from recommending a test idiom | 2026-08-23 |
 | [Plan: Registering a verify command is a three-place change](PLAN-cli-verify-registration-fix.md) | Make every registered verify playbook reachable from both invocation | 2026-08-23 |
-| [---](PLAN-cli-uis-docs-writes-outside-repo.md) | — | 2026-08-23 |
+| [`./uis docs` writes outside the repo and reports success](PLAN-cli-uis-docs-writes-outside-repo.md) | — | 2026-08-23 |
 | [Fix: `configure postgrest` cannot tell "configured" from "was configured once"](PLAN-service-postgrest-configure-drift-detection.md) | A PostgREST instance whose database no longer carries its grants is | 2026-08-22 |
 | [Review: bring Alloy in line with how other services are deployed and verified](PLAN-service-alloy-convention-review.md) | — | 2026-08-22 |
 | [Investigate: Alloy and the OTel Collector — the consequences nobody scheduled](INVESTIGATE-system-observability-alloy-collector-overlap.md) | Act on the consequences the Alloy decision recorded and nobody followed | 2026-08-22 |
@@ -129,10 +129,10 @@ Investigations and plans waiting for implementation, sorted by last updated date
 | [Investigate: Backstage Enhancements](INVESTIGATE-service-backstage-enhancements.md) | Evaluate and prioritize additional Backstage features beyond the initial deployment (PLAN-002) | 2026-05-15 |
 | [Investigate: Backstage Authentik OIDC Authentication](INVESTIGATE-service-backstage-auth.md) | Investigate adding Authentik OIDC authentication to Backstage (replacing guest access) | 2026-05-15 |
 | [INVESTIGATE: Authentik User Config Migration](INVESTIGATE-service-authentik-user-config.md) | User-configurable Authentik data (test users, domains, protected services, OAuth apps) is hardcoded in `manifests/` where users shouldn't be editing files. This data should live in `.uis.extend/` so users can customize their setup without touching infrastructure code. | 2026-05-15 |
-| [---](INVESTIGATE-network-tailscale-cross-cluster-backbone.md) | — | 2026-05-15 |
+| [INVESTIGATE: Tailscale as cross-cluster backbone](INVESTIGATE-network-tailscale-cross-cluster-backbone.md) | — | 2026-05-15 |
 | [Investigate: Surface in-cluster service port on `services.json`](INVESTIGATE-docs-services-in-cluster-port.md) | Add the primary in-cluster Kubernetes Service port to each service entry in `website/src/data/services.json` so that downstream consumers (documentation generators, template tooling, dashboards) can render accurate `<service>.<namespace>.svc.cluster.local:<port>` references without hardcoding per-service ports or guessing from conventions. | 2026-05-15 |
 | [Investigate: Docs Markdown Generator Update Logic](INVESTIGATE-docs-markdown-update-logic.md) | Add logic to `uis-docs-markdown.sh` to update metadata-driven sections of existing markdown pages without overwriting manually written content | 2026-05-15 |
 | [Investigate: customer onboarding flow for "I need a database for my app"](INVESTIGATE-docs-customer-onboarding-database.md) | — | 2026-05-15 |
-| [---](INVESTIGATE-cli-network-export-import.md) | — | 2026-05-15 |
+| [INVESTIGATE: `uis network export/import <provider>` for portable provider state](INVESTIGATE-cli-network-export-import.md) | — | 2026-05-15 |
 | [Investigate: `./uis deploy <svc>` should auto-regenerate stale `kubernetes-secrets.yml`](INVESTIGATE-cli-deploy-auto-regen-secrets.md) | Decide whether (and how) `./uis deploy <svc>` should detect a stale generated `kubernetes-secrets.yml` and either regenerate it automatically or refuse to deploy until the user does. Today, edits to `default-secrets.env`, `00-common-values.env.template`, or `00-master-secrets.yml.template` silently no-op for any service that's already deployed unless the user remembers to run `./uis secrets generate && ./uis secrets apply` between the template edit and the next deploy. | 2026-05-15 |
 | [Investigate: Make `00-common-values.env.template` defaults visibly sourced from `default-secrets.env`](INVESTIGATE-secrets-template-defaults-clarity.md) | Eliminate the silent-overwrite confusion in the secrets-template flow. A reader of `provision-host/uis/templates/secrets-templates/00-common-values.env.template` should see, at the line where a `DEFAULT_*` value is defined, that the value is auto-populated from `provision-host/uis/templates/default-secrets.env` at init time. Today the template ships with placeholder values (e.g. `DEFAULT_ADMIN_PASSWORD=TestPassword@123`) that are sed-overwritten by the seven canonical values from `default-secrets.env` during `init_secrets()` — the substitution is invisible to a contributor reading either file in isolation. | 2026-05-07 |
