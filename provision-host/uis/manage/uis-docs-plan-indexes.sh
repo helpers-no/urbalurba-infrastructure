@@ -52,17 +52,48 @@ _detect_plans_dir() {
 # Metadata Extraction
 # ============================================================
 
-# Extract title from line 1 (# Title)
-_extract_title() {
+# The line content starts on: 1, or the line after a leading front-matter block's
+# closing "---" if there is one. Front matter (written by `urb plan adopt`) pushes
+# the real title and **Field**: lines down; nothing below may assume line 1 is the
+# title.
+_content_start_line() {
     local file="$1"
-    head -1 "$file" | sed 's/^# //'
+    if [[ "$(sed -n '1p' "$file")" == "---" ]]; then
+        local end
+        end="$(awk 'NR>1 && /^---$/{print NR; exit}' "$file")"
+        if [[ -n "$end" ]]; then
+            echo "$((end + 1))"
+            return 0
+        fi
+    fi
+    echo 1
 }
 
-# Extract a **Field**: value line from first 15 lines
+# Extract the title: the first line starting with "# ", from content start. A
+# handful of plan files have no "# " heading at all (never did, front matter or
+# not) — for those, keep the old behaviour of using the first content line as-is,
+# so this change doesn't blank a title that was never a real heading.
+_extract_title() {
+    local file="$1"
+    local start heading
+    start="$(_content_start_line "$file")"
+    heading="$(tail -n "+${start}" "$file" | grep -m1 '^# ')"
+    if [[ -n "$heading" ]]; then
+        echo "${heading#\# }"
+    else
+        tail -n "+${start}" "$file" | head -1 | sed 's/^# //'
+    fi
+}
+
+# Extract a **Field**: value line from the first 15 lines of content (from content
+# start, not from the top of the file — front matter must not shift this window
+# past the lines it is meant to cover)
 _extract_field() {
     local file="$1"
     local field="$2"
-    head -15 "$file" | grep "^\*\*${field}\*\*:" | sed "s/^\*\*${field}\*\*: *//" | head -1
+    local start
+    start="$(_content_start_line "$file")"
+    tail -n "+${start}" "$file" | head -15 | grep "^\*\*${field}\*\*:" | sed "s/^\*\*${field}\*\*: *//" | head -1
 }
 
 # Get file modification date (YYYY-MM-DD)
