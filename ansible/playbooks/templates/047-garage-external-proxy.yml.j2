@@ -27,12 +27,20 @@
   garage.toml carrying the remote node's own GARAGE_RPC_SECRET, which this
   template does not attempt to provide. Add it if a real need shows up.
 
-  ⚠️ THE FIRST CONTAINER IS THE REAL BINARY, NOT A LIVE ADMIN CLIENT - same
-  convention as postgres (psql) and minio (mc): `kubectl exec` into "the
-  garage pod" finds a shell with `garage` on PATH. It cannot actually reach
-  the remote node's RPC port today (see above), so admin commands
-  (key/bucket management) do not work through this exec target yet - only the
-  S3 data-plane traffic consumers depend on is proxied.
+  ⚠️ NO EXEC-TARGET CONTAINER - unlike postgres (psql) and minio (mc), this
+  proxy ships ONLY the socat sidecar. A `command: [sleep, infinity]`
+  placeholder on `dxflrs/garage:v2.3.0` was tried and found live, on the TEST
+  cluster, to CrashLoopBackOff forever: that image is minimal and ships no
+  shell, no `sleep`, nothing but the `/garage` binary itself (confirmed the
+  same is true of the real in-cluster container, which only works because it
+  runs `/garage` directly as PID 1, never a shell). Pod readiness is AND-of-
+  all-containers, so the crashing placeholder took the whole pod - and the
+  Service, which has zero endpoints while any container is not Ready - down
+  with it, even though socat-api was perfectly healthy. It would have added
+  no working capability anyway: it cannot reach the remote node's RPC port
+  (see above), so admin commands (key/bucket management) would not have
+  worked through it even if it ran. Add a real exec target later only with an
+  image that actually has a shell.
 
   Extra-vars:
     _external_host   address of the real Garage (prefer a backplane address)
@@ -54,14 +62,6 @@ spec:
       labels: { app: garage, app.kubernetes.io/name: garage, uis.io/external-proxy: "true" }
     spec:
       containers:
-        # FIRST container = target of `kubectl exec`; the real binary, not a
-        # live admin client - see the note above on RPC.
-        - name: garage
-          image: dxflrs/garage:v2.3.0
-          command: ["sleep","infinity"]
-          resources:
-            requests: { cpu: 10m, memory: 16Mi }
-            limits: { cpu: 200m, memory: 128Mi }
         # A private/host-only address, not the tunnelled one: traffic between
         # two things on one machine must not depend on a tunnel being up.
         - name: socat-api

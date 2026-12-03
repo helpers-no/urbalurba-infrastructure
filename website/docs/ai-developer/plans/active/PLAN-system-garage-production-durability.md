@@ -133,6 +133,51 @@ StatefulSet restore it already had.
       discovers templates from disk — confirmed, not assumed, by running it).
       Mutation-tested against each assertion.
 
+## Bug found live by `ops` on the TEST cluster (`urb-agents#2407`), fixed
+
+`ops` wired the real guest's address into `.uis.extend/external-services.yaml`,
+deployed against `proxmox-test`, created the `loki` bucket on the real guest,
+imported Loki's *existing* access key into it, granted RW, and pushed a real
+log line through `loki-gateway` with a forced flush — the actual end-to-end
+test, not just "the deploy's own `ok`".
+
+**The proxy pod never went Ready, so the `garage` Service had zero
+endpoints** — the flush had nowhere to go; the real bucket stayed at 0
+objects throughout. `kubectl describe` showed the decorative first container
+(`dxflrs/garage:v2.3.0`, `command: [sleep, infinity]`) crash-looping:
+`exec: "sleep": executable file not found in $PATH`. That image is minimal -
+confirmed separately on the real guest's own container too - and ships
+nothing but the `/garage` binary itself: no shell, no `sleep`, no `ls`, no
+`which`. Pod readiness is AND-of-all-containers, so even though `socat-api`
+(the only container that actually matters) was healthy, the whole pod - and
+therefore the Service - never went Ready.
+
+**Fixed by dropping the decorative container entirely**, rather than hunting
+for an image with a working shell: it never provided a genuinely functional
+exec target anyway (admin commands need RPC reachability this proxy doesn't
+provide, as the template's own header already said) - it was decoration that
+turned out to be actively harmful, not merely useless. The proxy now ships
+only the `socat-api` sidecar. Confirmed this is specific to Garage's minimal
+image, not latent in postgres/minio's own proxies too, as `ops` suggested
+checking: `postgres:18` and `minio/mc` are full images with real shells and
+coreutils, so `sleep infinity` on them works as intended.
+
+New static assertion added (`test-garage-external-proxy.sh`, 11→12),
+mutation-tested against the exact failure: re-introducing the
+`dxflrs/garage`+`sleep infinity` container fails it, scoped to the rendered
+YAML body so the template's own explanatory comment (which names
+`dxflrs/garage` to describe the bug) doesn't trigger a false positive.
+
+Separately flagged, not fixed here (`ops`'s own words: "a separate small
+gap"): `047-remove-garage.yml` only deletes resources defined in
+`047-garage-config.yaml` by name - it does not know about
+`garage-external-proxy`, so `./uis undeploy garage` while externally declared
+would not clean up the proxy Deployment. Out of scope for this round, same as
+Epinio's non-idempotent task 8k was flagged-not-fixed in
+`PLAN-system-loki-garage-storage-test`.
+
+Shipped: `#675` (version bumped in the same PR).
+
 ## What's not mine to build
 
 - **The real guest's address, and wiring it into `external-services.yaml`** —
