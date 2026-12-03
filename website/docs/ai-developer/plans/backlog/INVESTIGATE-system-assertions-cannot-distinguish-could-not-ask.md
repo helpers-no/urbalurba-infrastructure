@@ -5,6 +5,10 @@ type: INVESTIGATE
 area: system
 severity: medium
 created: 2026-08-25
+schema: urb-plan/1
+kind: investigation
+ref: system-assertions-cannot-distinguish-could-not-ask
+owner: tor-agent
 ---
 
 # Verify assertions cannot distinguish "could not ask" from "answered wrongly"

@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: dagster-code-location-digest
+status: active
+owner: tor-agent
+started: 2026-12-03
+---
+
 # Plan: the definition is pinned by digest, the code that runs is not
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Step 1 DONE in 1.6.62 — steps 2 and 3 remain
+*Status note:* Step 1 DONE in 1.6.62 — steps 2 and 3 remain
 
 **Goal**: `uis template install` must record, print, and — if the chart allows
 it — pin the digest of the **code image** it causes to run, not only the digest

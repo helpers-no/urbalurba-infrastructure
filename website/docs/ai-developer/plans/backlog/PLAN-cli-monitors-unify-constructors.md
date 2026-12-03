@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-monitors-unify-constructors
+status: backlog
+owner: tor-agent
+---
+
 # Plan: one constructor for a monitor, not two
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: `provision-host/uis/lib/monitors.py` builds a monitor object in **one**
 place, so a per-monitor field added tomorrow cannot reach one kind of monitor and

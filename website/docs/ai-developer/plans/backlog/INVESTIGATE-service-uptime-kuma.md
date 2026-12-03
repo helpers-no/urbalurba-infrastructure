@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-uptime-kuma
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: an external watchdog — does Uptime Kuma overlap the observability stack?
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide whether UIS needs an availability watchdog that runs *outside*
 the platform, and whether that duplicates the in-cluster observability stack.

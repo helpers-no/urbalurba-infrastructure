@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-dagster-run-duplicate-guard
+status: backlog
+owner: tor-agent
+---
+
 # Plan: `uis dagster run` launches duplicates silently
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: launching a job that is already running must be a deliberate act, not
 the default.

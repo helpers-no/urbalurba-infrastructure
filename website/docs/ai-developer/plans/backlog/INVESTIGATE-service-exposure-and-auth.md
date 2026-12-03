@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-exposure-and-auth
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: exposure is a property of the tunnel, not of the service — and exactly one service has a login
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide how a UIS service becomes reachable from the internet, and what
 stands in front of it when it does. Today the answer is "the Cloudflare wildcard
@@ -12,7 +18,7 @@ route publishes everything, and exactly one service has a login."
 
 **Last Updated**: 2026-09-18
 
-**Related**: [INVESTIGATE-service-authentik-user-config](./INVESTIGATE-service-authentik-user-config.md) ·
+**Related**: [INVESTIGATE-service-authentik-user-config](../completed/INVESTIGATE-service-authentik-user-config.md) ·
 [ingress-traefik rules](../../../contributors/rules/ingress-traefik.md) ·
 [Cloudflare setup](../../../networking/cloudflare-setup.md)
 

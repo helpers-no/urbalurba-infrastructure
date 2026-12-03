@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: cli-deploy-auto-regen-secrets
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: `./uis deploy <svc>` should auto-regenerate stale `kubernetes-secrets.yml`
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide whether (and how) `./uis deploy <svc>` should detect a stale generated `kubernetes-secrets.yml` and either regenerate it automatically or refuse to deploy until the user does. Today, edits to `default-secrets.env`, `00-common-values.env.template`, or `00-master-secrets.yml.template` silently no-op for any service that's already deployed unless the user remembers to run `./uis secrets generate && ./uis secrets apply` between the template edit and the next deploy.
 

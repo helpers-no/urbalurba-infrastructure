@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-provision-host-tools-and-auth
+status: backlog
+owner: tor-agent
+---
+
 # INVESTIGATE: Provision-Host Tools and Provider Authentication
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -6,12 +14,11 @@
 
 **Related**:
 - [INVESTIGATE-cli-top-level-doc.md](INVESTIGATE-cli-top-level-doc.md) — the broader CLI-doc-hygiene umbrella; the `./uis tools install` surface this investigation re-designs is one of the verbs that doc covers.
-- [INVESTIGATE-system-remote-deployment-targets.md](INVESTIGATE-system-remote-deployment-targets.md)
+- [INVESTIGATE-system-remote-deployment-targets.md](../completed/INVESTIGATE-system-remote-deployment-targets.md)
 - [Secrets Management System](../../../contributors/architecture/secrets.md)
 
 **Created**: 2026-03-13
 **Updated**: 2026-03-13
-**Status**: BACKLOG
 
 ## Goal
 

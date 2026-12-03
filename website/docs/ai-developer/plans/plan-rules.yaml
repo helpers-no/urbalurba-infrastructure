@@ -1,0 +1,44 @@
+# The rules for this repository's plans and investigations. Written by `urb plan init`; yours from
+# then on. `urb plan check` and the other `urb plan` commands read it each time they run, so a
+# change here needs no new release of the client. Keys starting x- are yours and are not read.
+schema: urb-plan-rules/1
+
+# The kinds of document, by how the file is named. has_steps: true when a ticked box means work
+# done. An investigation's boxes are questions answered, so ticking one is not "working on it".
+kinds:
+  plan:          { prefix: "PLAN-", has_steps: true }
+  investigation: { prefix: "INVESTIGATE-", has_steps: false }
+
+# Each status and the folder a file with that status belongs in. also_written lists other
+# spellings found in files from before front matter; they are read as that status and reported.
+statuses:
+  backlog:    { folders: [backlog] }
+  active:     { folders: [active] }
+  blocked:    { folders: [backlog, active] }
+  parked:     { folders: [backlog], also_written: [PARKED] }
+  completed:  { folders: [completed], also_written: [Complete, Done, Closed] }
+  superseded: { folders: [completed] }
+
+# Which status may follow which.
+moves:
+  backlog:   [active, parked, completed, superseded]
+  active:    [completed, blocked, parked, backlog, superseded]
+  blocked:   [active, backlog, parked, completed, superseded]
+  parked:    [backlog, active, superseded, completed]
+
+# A plan in active/ with no commit for this many days is reported as quiet, unless its
+# front matter says not_before a day that has not come.
+quiet_after_days: 30
+
+# file: the plan file has the last word on a plan's state, and tells the tracker.
+# tracker: a board people work on has the last word, and the file follows.
+state_owner: file
+
+# Kinds of change that need no plan, such as a version pin made by a script.
+exempt_changes: []
+
+# Shown by `urb plan close`. Nothing here stops a close; each line is a question to answer.
+closing_checklist:
+  - Every open box is struck through or marked as overtaken
+  - The release that carries the last change is named
+  - The documentation is updated

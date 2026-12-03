@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-backup-and-scheduling
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Backup and scheduling — UIS deploys stateful services it cannot back up
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Give UIS (a) a backup capability for the stateful services it deploys,
 and (b) the scheduling primitive that backup — and everything else periodic —

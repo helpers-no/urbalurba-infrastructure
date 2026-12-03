@@ -15,6 +15,7 @@ Plans currently being implemented. Maximum 1-2 at a time.
 
 | Plan | Goal | Updated |
 |------|------|---------|
+| [Plan: the definition is pinned by digest, the code that runs is not](PLAN-dagster-code-location-digest.md) | `uis template install` must record, print, and — if the chart allows | 2026-12-03 |
 | [github-runner: migrate to Actions Runner Controller (ARC)](PLAN-service-github-runner-arc-migration.md) | — | 2026-11-02 |
 | [Plan: Deploy SemaphoreUI as a standard UIS service](PLAN-service-semaphore-001-deploy.md) | `uis deploy semaphore` on a clean installation produces a reachable | 2026-10-05 |
 | [Plan: a template can install an application that spans several services](PLAN-templates-001-multi-instance-deploy.md) | `uis template install <app>` can deploy and configure a multi-instance | 2026-09-29 |

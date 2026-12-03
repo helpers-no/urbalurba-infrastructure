@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: secrets-dev-to-production
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: a secret that works in dev, and what happens to it in production
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -5,8 +13,6 @@
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
 **Created**: 2026-08-14
-
-## Status: Backlog
 
 ---
 

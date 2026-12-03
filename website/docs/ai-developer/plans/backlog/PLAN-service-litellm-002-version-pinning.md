@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-litellm-002-version-pinning
+status: backlog
+owner: tor-agent
+investigation: service-litellm-install-reliability
+---
+
 # Fix: pin the LiteLLM chart and image to reproducible versions
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Two installs of the same UIS revision must deploy the same LiteLLM.
 

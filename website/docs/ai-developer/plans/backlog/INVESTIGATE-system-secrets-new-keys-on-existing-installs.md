@@ -5,6 +5,10 @@ type: INVESTIGATE
 area: system
 severity: high
 created: 2026-08-24
+schema: urb-plan/1
+kind: investigation
+ref: system-secrets-new-keys-on-existing-installs
+owner: tor-agent
 ---
 
 # How does an existing installation pick up a new service's secret keys?

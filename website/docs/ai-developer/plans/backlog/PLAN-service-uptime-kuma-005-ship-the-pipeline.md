@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-uptime-kuma-005-ship-the-pipeline
+status: backlog
+owner: tor-agent
+investigation: service-uptime-kuma
+---
+
 # Ship the monitor pipeline as part of the service
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — Phases 1–4 done and the reference installation migrated; auto-discovery is single-cluster only
+*Status note:* Phases 1–4 done and the reference installation migrated; auto-discovery is single-cluster only
 
 **Goal**: `uis deploy uptime-kuma` gives a watchdog that is **already monitoring
 and already alerting**, rebuildable from nothing, with the only

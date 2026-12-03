@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: cli-grammar-harmonization
+status: backlog
+owner: tor-agent
+---
+
 # INVESTIGATE: Harmonise the UIS CLI grammar — `uis <noun> <verb> [target]` everywhere
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Investigation needed
+*Status note:* Investigation needed
 **Created:** 2026-05-16
 **Surfaced by:** In-session discussion (2026-05-16) while scoping a small `uis connect <service>` → `uis service connect <service>` change. Realisation that the rename is one slice of a broader pattern: `uis network <verb>` and `uis platform <verb>` already follow `<noun> <verb>`, but ~12 top-level legacy verbs (`deploy`, `undeploy`, `connect`, `configure`, `expose`, `list`, `status`, `verify`, `enable`, `disable`, `sync`, plus per-service one-offs like `enonic verify`) don't.
 

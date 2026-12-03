@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-neko-001-optional-addon
+status: backlog
+owner: tor-agent
+---
+
 # Ship neko as an optional add-on — the honest case for and against
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — ✅ APPROVED to plan 2026-08-21; **browserless ships first**
+*Status note:* ✅ APPROVED to plan 2026-08-21; **browserless ships first**
 
 **Terje approved** (2026-08-21): neko is planned as a service. Sequencing is
 explicit — [browserless-001](../completed/PLAN-service-browserless-001-deploy.md) ships

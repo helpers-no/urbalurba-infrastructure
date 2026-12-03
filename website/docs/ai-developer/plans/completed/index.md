@@ -24,7 +24,13 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [Plan: a generic external route for a pushed Epinio app](PLAN-service-epinio-005-external-route.md) | — | 2026-12-03 |
+| [Plan: Epinio's S3 backend is this platform's own Garage, not bundled SeaweedFS](PLAN-service-epinio-004-object-storage.md) | replace the Epinio chart's bundled SeaweedFS object store with this platform's | 2026-12-03 |
+| [Plan: Epinio's Dex connector against this platform's identity providers](PLAN-service-epinio-003-identity.md) | wire Epinio's own bundled Dex to up to three identity providers (GitHub, | 2026-12-03 |
 | [Fix: the plan-index generator depends on a plan file's first line](PLAN-docs-plan-index-front-matter.md) | Make `uis-docs-plan-indexes.sh`'s title and field extraction independent of | 2026-12-03 |
+| [Investigate: Traefik's ClusterIP doesn't present the right certificate for a direct in-cluster strict-TLS connection](INVESTIGATE-system-traefik-incluster-sni.md) | figure out how an in-cluster workload reaches another `HostRegexp`-routed | 2026-12-03 |
+| [INVESTIGATE: Remote Deployment Targets & Target Management](INVESTIGATE-system-remote-deployment-targets.md) | — | 2026-12-03 |
+| [INVESTIGATE: Authentik User Config Migration](INVESTIGATE-service-authentik-user-config.md) | User-configurable Authentik data (test users, domains, protected services, OAuth apps) is hardcoded in `manifests/` where users shouldn't be editing files. This data should live in `.uis.extend/` so users can customize their setup without touching infrastructure code. | 2026-12-03 |
 | [Plan: Forgejo + its Actions runner, in-cluster (Rancher Desktop)](PLAN-system-forgejo-rancher-desktop.md) | — | 2026-10-26 |
 | [Plan: Forgejo as a platforms/proxmox core service](PLAN-system-forgejo-core-service.md) | — | 2026-10-26 |
 | [Plan: Epinio build-safety policy — a broken push has no automatic protection](PLAN-service-epinio-002-build-safety.md) | Decide, and document, what UIS does about Gate 8's finding — `epinio push --git` | 2026-10-26 |

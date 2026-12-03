@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: templates-config-keys-per-service
+status: backlog
+owner: tor-agent
+---
+
 # Plan: reject a valid `config:` key on the wrong service, at parse time
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: A template declaring a supported `config:` key on a service that does
 not accept it fails when the declaration is parsed, naming the service and the

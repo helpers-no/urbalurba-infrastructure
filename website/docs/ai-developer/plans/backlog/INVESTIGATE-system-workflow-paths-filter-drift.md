@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-workflow-paths-filter-drift
+status: backlog
+owner: tor-agent
+---
+
 # A workflow's `paths:` filter and what the job actually depends on drift apart, silently
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide how a workflow's declared `paths:` can be kept honest against what its job really
 reads, so this stops being found one instance at a time by the tester.

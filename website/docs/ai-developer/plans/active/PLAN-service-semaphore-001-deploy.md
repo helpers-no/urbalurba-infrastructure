@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-semaphore-001-deploy
+status: active
+owner: tor-agent
+investigation: service-semaphore
+---
+
 # Plan: Deploy SemaphoreUI as a standard UIS service
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Active — Phases 1-4 implemented and locally verified; not yet deployed to a real cluster (see Implementation Notes)
+*Status note:* Phases 1-4 implemented and locally verified; not yet deployed to a real cluster (see Implementation Notes)
 
 **Goal**: `uis deploy semaphore` on a clean installation produces a reachable
 [SemaphoreUI](https://semaphoreui.com) with one working admin login and zero

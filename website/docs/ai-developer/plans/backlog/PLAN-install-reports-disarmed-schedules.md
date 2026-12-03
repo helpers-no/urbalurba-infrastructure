@@ -1,6 +1,11 @@
 ---
 title: PLAN — an install should say when it left a schedule disarmed
 sidebar_label: PLAN — disarmed schedules
+schema: urb-plan/1
+kind: plan
+ref: install-reports-disarmed-schedules
+status: backlog
+owner: tor-agent
 ---
 
 # PLAN — an install should say when it left a schedule disarmed
@@ -8,8 +13,6 @@ sidebar_label: PLAN — disarmed schedules
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 🔵 Filed 2026-09-23 from `urb-agents#1439`. **The cheap half already shipped** in 1.6.148: the install now warns that an upgrade can introduce a schedule that ships STOPPED. This is the version that *counts* instead of warning.
 

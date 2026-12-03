@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-observability-004-external-targets
+status: backlog
+owner: tor-agent
+investigation: system-observability
+---
+
 # Monitor the components that are not in the cluster
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — Phase 1 done on the reference installation; Phases 2–4 open
+*Status note:* Phase 1 done on the reference installation; Phases 2–4 open
 
 **Goal**: The parts of a production install that live outside Kubernetes — the
 hypervisor, an external database, object storage — are visible in metrics, not

@@ -1,6 +1,11 @@
 ---
 title: PLAN — credentials printed when an Ansible task fails
 sidebar_label: PLAN — credentials in Ansible output
+schema: urb-plan/1
+kind: plan
+ref: secrets-ansible-credentials-in-output
+status: backlog
+owner: tor-agent
 ---
 
 # Plan: stop failed Ansible tasks printing the credentials in their command
@@ -9,7 +14,7 @@ sidebar_label: PLAN — credentials in Ansible output
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — one task fixed (1.6.179), the rest measured and not yet touched
+*Status note:* one task fixed (1.6.179), the rest measured and not yet touched
 
 🔵 Filed 2026-10-01 from `urb-agents#1743`, where imac, testing a clean-cluster PostgreSQL deploy, found the superuser password in the output of a *failed* `helm install` and wrote: *"worth a sweep for other tasks with the same shape, not just this one."*
 

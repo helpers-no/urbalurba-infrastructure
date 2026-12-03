@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: templates-001-multi-instance-deploy
+status: active
+owner: tor-agent
+---
+
 # Plan: a template can install an application that spans several services
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Active — all five phases implemented; end-to-end install needs a cluster (tester task)
+*Status note:* all five phases implemented; end-to-end install needs a cluster (tester task)
 
 **Goal**: `uis template install <app>` can deploy and configure a multi-instance
 service, pass every `uis configure` flag an application needs, and apply a

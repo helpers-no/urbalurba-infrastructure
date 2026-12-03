@@ -5,6 +5,10 @@ type: PLAN
 area: observability
 severity: medium
 created: 2026-08-24
+schema: urb-plan/1
+kind: plan
+ref: observability-podnotready-ignores-finished-pods
+owner: tor-agent
 ---
 
 # `PodNotReady` alerts forever on pods that have finished

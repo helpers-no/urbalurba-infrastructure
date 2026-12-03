@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-ingress-verifies-creation-not-routing
+status: backlog
+owner: tor-agent
+---
+
 # Plan: the install verifies the IngressRoute was created, not that it routes
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog
 
 **Goal**: an install must not report a working URL for a route that cannot serve
 a request.

@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-litellm-004-config-portability
+status: backlog
+owner: tor-agent
+investigation: service-litellm-install-reliability
+---
+
 # Fix: default LiteLLM config only works on Docker Desktop
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: A first-time `uis deploy litellm` should produce a usable model list on
 any cluster, and the playbook's model check should actually run.

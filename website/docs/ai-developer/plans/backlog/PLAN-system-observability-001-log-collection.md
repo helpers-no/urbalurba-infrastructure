@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-observability-001-log-collection
+status: backlog
+owner: tor-agent
+investigation: system-observability
+---
+
 # Ship container logs to Loki
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — deployed and collecting; retention decision (Phase 3) outstanding
+*Status note:* deployed and collecting; retention decision (Phase 3) outstanding
 
 **Goal**: Logs from every pod are searchable in Grafana, automatically, so that
 when an alert fires there is something to look at.

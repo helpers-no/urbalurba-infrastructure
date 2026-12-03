@@ -1,6 +1,11 @@
 ---
 title: INVESTIGATE — Loki's object store is pointed at MinIO, outside UIS's own config
 sidebar_label: INVESTIGATE — Loki/Tempo on MinIO
+schema: urb-plan/1
+kind: investigation
+ref: system-loki-tempo-minio-dependency
+status: backlog
+owner: tor-agent
 ---
 
 # Investigate: a live Loki (and possibly Tempo) instance stores data in MinIO, which UIS does not ship pointed there and cannot reinstall
@@ -9,7 +14,7 @@ sidebar_label: INVESTIGATE — Loki/Tempo on MinIO
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — not started. Filed to not lose the thread, not because a UIS-side fix is known to be needed.
+*Status note:* not started. Filed to not lose the thread, not because a UIS-side fix is known to be needed.
 
 🔵 Filed 2026-10-01 at Terje's instruction, after it came up twice in passing while replacing MinIO with Garage (`urb-agents#1795`/`#1801`/`#1802`) and was never written down.
 

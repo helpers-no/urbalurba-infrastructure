@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: platform-aks-001b-manual-setup
+status: backlog
+owner: tor-agent
+investigation: system-platform-provisioning-layer
+---
+
 # Plan: AKS Manual Setup — variable-by-variable runbook for first-run provisioning
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Provide a self-contained runbook for the first manual run-through of `platforms/azure-aks/` against an Azure subscription. Explains every config variable (what it is, where to find it, what changes if you change it), every authentication step, and every script in the order it must run. Companion to [PLAN-001-aks-step1-verification.md](../completed/PLAN-001-aks-step1-verification.md) — that plan's Phase 2 lists the eight scripts to run; this plan is the detailed *how* and *why* for someone doing it for the first time.
 

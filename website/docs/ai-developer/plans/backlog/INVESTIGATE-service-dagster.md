@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-dagster
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: Dagster Orchestration Platform for UIS
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — design still owns this; build plan filed 2026-08-22
+*Status note:* design still owns this; build plan filed 2026-08-22
 
 ⚠️ **This file is four months old (last updated 2026-04-21) and is stale in
 places.** It still owns the *design*, and the design held up — OSS not Dagster+,

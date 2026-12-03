@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-pod-service-health-and-currency
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: generic monitoring + patch/image-currency tracking for pod-based UIS services
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — explicitly on hold, not started
+*Status note:* explicitly on hold, not started
 
 **Goal**: Decide whether/how UIS should have a generic mechanism, analogous to
 what ops already has for host-based services, that lets any pod-based UIS

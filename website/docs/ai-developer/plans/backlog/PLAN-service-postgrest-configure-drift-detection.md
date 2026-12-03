@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-postgrest-configure-drift-detection
+status: backlog
+owner: tor-agent
+---
+
 # Fix: `configure postgrest` cannot tell "configured" from "was configured once"
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: A PostgREST instance whose database no longer carries its grants is
 detected, rather than reported as configured.

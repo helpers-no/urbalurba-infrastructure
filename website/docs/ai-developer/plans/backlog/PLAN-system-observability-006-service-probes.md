@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-observability-006-service-probes
+status: backlog
+owner: tor-agent
+---
+
 # Ship an availability probe with every service
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: `uis deploy <service>` results in that service being monitored by the
 external watchdog, with **no configuration written by the user**.

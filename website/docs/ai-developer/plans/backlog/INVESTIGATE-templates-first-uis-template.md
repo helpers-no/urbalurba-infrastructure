@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: templates-first-uis-template
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: First UIS Stack Template
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Decide which UIS stack template to create first, then build it as the reference implementation for `uis template`.
 

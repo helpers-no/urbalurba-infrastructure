@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-uptime-kuma-001-deploy
+status: backlog
+owner: tor-agent
+investigation: service-uptime-kuma
+---
+
 # Deploy Uptime Kuma as an external watchdog
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — goal met; retention tuning (3.2) is all that remains
+*Status note:* goal met; retention tuning (3.2) is all that remains
 
 ⚠️ **Phases 1 and 2 were superseded on 2026-08-08.** The hand-written manifest
 they describe was removed and replaced by the UIS service definition in

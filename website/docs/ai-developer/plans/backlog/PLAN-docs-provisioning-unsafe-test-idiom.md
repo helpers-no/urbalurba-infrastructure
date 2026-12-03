@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: docs-provisioning-unsafe-test-idiom
+status: backlog
+owner: tor-agent
+investigation: system-verification-playbooks-usage
+---
+
 # Fix: the provisioning rules teach the `kubectl run --rm -i` idiom that loses output
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Stop the platform's own rules document from recommending a test idiom
 that reports healthy services as failing.

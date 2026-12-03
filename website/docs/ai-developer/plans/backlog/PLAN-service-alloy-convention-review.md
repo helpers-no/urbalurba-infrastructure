@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-alloy-convention-review
+status: backlog
+owner: tor-agent
+---
+
 # Review: bring Alloy in line with how other services are deployed and verified
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Backlog — one defect already fixed, three remain
+*Status note:* one defect already fixed, three remain
 
 **Why this exists** (Terje, 2026-08-22): *"the alloy was added during summer
 vacation and solely by an ai agent with no oversight from me. So it needs a fresh

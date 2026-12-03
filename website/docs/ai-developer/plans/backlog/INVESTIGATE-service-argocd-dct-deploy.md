@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-argocd-dct-deploy
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: DCT One-Command ArgoCD Deployment
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Enable a developer to deploy their current project to the UIS Kubernetes cluster from inside the DCT devcontainer with a single command.
 

@@ -1,10 +1,18 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: cli-load-and-report-on-application-data
+status: backlog
+owner: tor-agent
+---
+
 # Plan: a command that loads the data, and a command that reports on it
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-**Status:** Backlog — filed 2026-09-10 from `imac`'s novice grading
+*Status note:* filed 2026-09-10 from `imac`'s novice grading
 (`urb-agents#506`), BLOCKING 5 and 6. Nothing here is a defect in what exists;
 it is surface that does not exist.
 

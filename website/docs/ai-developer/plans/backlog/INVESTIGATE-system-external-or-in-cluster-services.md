@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-external-or-in-cluster-services
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: services that run outside the cluster in production, and inside it on a laptop
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -5,8 +13,6 @@
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
 **Created**: 2026-08-13
-
-## Status: Backlog
 
 **Goal**: Make every UIS service deployable on a developer's laptop, including the
 three currently hand-built on Odin — then decide how an installation declares that

@@ -3,6 +3,10 @@ status: backlog
 created: 2026-05-13
 related:
   - INVESTIGATE-tailscale-architecture-cleanup.md
+schema: urb-plan/1
+kind: investigation
+ref: network-tailscale-cross-cluster-backbone
+owner: tor-agent
 ---
 
 # INVESTIGATE: Tailscale as cross-cluster backbone

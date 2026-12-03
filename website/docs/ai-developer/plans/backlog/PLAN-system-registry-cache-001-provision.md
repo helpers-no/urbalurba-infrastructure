@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-registry-cache-001-provision
+status: backlog
+owner: tor-agent
+investigation: system-registry-cache
+---
+
 # Plan: Registry cache — provision the cache itself (zot, not registry:2)
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Provision a single zot instance as UIS's pull-through registry cache — the
 host/platform-layer component [INVESTIGATE-system-registry-cache.md](./INVESTIGATE-system-registry-cache.md)
@@ -12,7 +19,7 @@ host/platform-layer component [INVESTIGATE-system-registry-cache.md](./INVESTIGA
 never actually built.
 
 **Investigation**: [INVESTIGATE-system-registry-cache.md](./INVESTIGATE-system-registry-cache.md)
-**Related**: [INVESTIGATE-system-remote-deployment-targets.md](./INVESTIGATE-system-remote-deployment-targets.md)
+**Related**: [INVESTIGATE-system-remote-deployment-targets.md](../completed/INVESTIGATE-system-remote-deployment-targets.md)
 — this cache is not a cluster service (F1), so it needs a host/target to run on; that investigation
 is where "a non-cluster component in the UIS model" gets decided.
 **Blocks**: PLAN-system-registry-cache-002-cluster-wiring.md (render `registries.yaml` once this
@@ -92,7 +99,7 @@ What's genuinely different for UIS and needs a real decision, not a copy-paste:
 
 - **Where does it run?** `platforms/proxmox` runs it as a systemd unit on a dedicated Proxmox LXC
   guest. UIS has no equivalent "non-cluster host component" concept yet — that's exactly
-  [INVESTIGATE-system-remote-deployment-targets.md](./INVESTIGATE-system-remote-deployment-targets.md)'s
+  [INVESTIGATE-system-remote-deployment-targets.md](../completed/INVESTIGATE-system-remote-deployment-targets.md)'s
   open question. Resolve that first, or decide it as part of this plan if it's still unresolved.
 - **One cache for how many clusters?** The investigation flags "one cache for many clusters" as an
   open question (dev laptops, production, CI) — resolve scope before implementing, since it changes

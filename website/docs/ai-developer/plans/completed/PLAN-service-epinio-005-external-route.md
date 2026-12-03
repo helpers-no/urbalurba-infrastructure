@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-epinio-005-external-route
+status: completed
+owner: tor-agent
+completed: 2026-12-03
+---
+
 # Plan: a generic external route for a pushed Epinio app
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Live-verified by imac (urb-agents#2044) — one real bug found and fixed
+*Status note:* Live-verified by imac (urb-agents#2044) — one real bug found and fixed
 
 **2026-10-27**: imac tested this live on Rancher Desktop, pushed a real app, exposed it,
 confirmed the external `HostRegexp` hostname reaches it through Traefik, confirmed the
@@ -23,8 +32,8 @@ Cloudflare tunnel forwarding to Traefik's plain `web` entrypoint, matched by a
 3, proven live there. Full gate-by-gate record: `INVESTIGATE-host-epinio-rollout.md` in
 `terchris/home`. Migrated via `urb-agents#2040`.
 
-**Related**: [PLAN-service-epinio-001-install](../completed/PLAN-service-epinio-001-install.md),
-[PLAN-service-epinio-002-build-safety](../completed/PLAN-service-epinio-002-build-safety.md)
+**Related**: [PLAN-service-epinio-001-install](PLAN-service-epinio-001-install.md),
+[PLAN-service-epinio-002-build-safety](PLAN-service-epinio-002-build-safety.md)
 
 **Created**: 2026-10-27
 
@@ -84,3 +93,7 @@ both times. This was run against imac's own container-local patch for the bug ab
 the code as it stood in the repo at the time; PR #644 ports that exact verified pattern
 into the shipped file, so the shipped code now matches what was actually tested, but has
 not been independently re-run against a live cluster since.
+
+## How it ended
+
+completed

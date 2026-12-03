@@ -1,9 +1,18 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-authentik-user-config
+status: completed
+owner: tor-agent
+completed: 2026-12-03
+---
+
 # INVESTIGATE: Authentik User Config Migration
 
-**Status:** Investigation Complete — Ready for PLAN
+*Status note:* Investigation Complete — Ready for PLAN
 **Created:** 2026-01-28 (split from INVESTIGATE-authentik-automation)
 **Last Updated:** 2026-01-31
-**Related to:** [INVESTIGATE-authentik-auto-deployment](../completed/INVESTIGATE-authentik-auto-deployment.md) (completed), Auth10 System
+**Related to:** [INVESTIGATE-authentik-auto-deployment](INVESTIGATE-authentik-auto-deployment.md) (completed), Auth10 System
 **Depends on:** None — can be implemented independently
 
 ---
@@ -286,3 +295,7 @@ Add UIS CLI commands for common Authentik admin tasks:
 Would use Authentik's REST API with the admin API token from secrets.
 
 **Priority:** Nice-to-have — Authentik UI works fine, but CLI would improve developer experience.
+
+## How it ended
+
+completed

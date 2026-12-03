@@ -5,6 +5,10 @@ type: PLAN
 area: ci
 severity: medium
 created: 2026-08-26
+schema: urb-plan/1
+kind: plan
+ref: ci-third-party-download-fails-the-whole-image-build
+owner: tor-agent
 ---
 
 # One flaky third-party download fails the entire image build

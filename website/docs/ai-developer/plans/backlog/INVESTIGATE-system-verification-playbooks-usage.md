@@ -1,3 +1,11 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: system-verification-playbooks-usage
+status: backlog
+owner: tor-agent
+---
+
 # INVESTIGATE: Verification Playbooks Usage and Coverage
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
@@ -5,7 +13,6 @@
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
 **Created**: 2026-03-12
-**Status**: Backlog
 
 ## Problem Statement
 

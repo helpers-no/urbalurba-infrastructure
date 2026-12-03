@@ -346,7 +346,7 @@ IngressRoute references `authentik-forward-auth`, and the service receives
 Protected services are listed in `AUTH10_PROTECTED_SERVICES` inside
 `00-master-secrets.yml.template`, and OAuth app blueprints live in `manifests/`
 — which
-[INVESTIGATE-service-authentik-user-config](./INVESTIGATE-service-authentik-user-config.md)
+[INVESTIGATE-service-authentik-user-config](../completed/INVESTIGATE-service-authentik-user-config.md)
 already flags as the wrong home for user data.
 
 **Gap.** UIS covers exactly one of NAIS's cases — *browser login in front of a

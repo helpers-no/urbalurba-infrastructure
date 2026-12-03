@@ -1,10 +1,19 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-epinio-004-object-storage
+status: completed
+owner: tor-agent
+completed: 2026-12-03
+---
+
 # Plan: Epinio's S3 backend is this platform's own Garage, not bundled SeaweedFS
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
 
-## Status: Live-verified by imac (urb-agents#2044) — one real bug found and fixed
+*Status note:* Live-verified by imac (urb-agents#2044) — one real bug found and fixed
 
 **Goal**: replace the Epinio chart's bundled SeaweedFS object store with this platform's
 own Garage install — one fewer object-store implementation to operate, and Epinio's app
@@ -15,8 +24,8 @@ data lands in the same place everything else's does.
 for the first time by this PoC). Full gate-by-gate record:
 `INVESTIGATE-host-epinio-rollout.md` in `terchris/home`. Migrated via `urb-agents#2040`.
 
-**Related**: [PLAN-service-epinio-001-install](../completed/PLAN-service-epinio-001-install.md),
-[PLAN-service-epinio-005-external-route](./PLAN-service-epinio-005-external-route.md)
+**Related**: [PLAN-service-epinio-001-install](PLAN-service-epinio-001-install.md),
+[PLAN-service-epinio-005-external-route](PLAN-service-epinio-005-external-route.md)
 
 **Created**: 2026-10-27
 
@@ -98,3 +107,7 @@ dedicated key, not the bootstrap one. This was run against imac's own container-
 patch for the bug above, not the code as it stood in the repo at the time; PR #644 makes
 that same fix for real, so the shipped code now matches what was actually tested, but
 has not been independently re-run against a live cluster since.
+
+## How it ended
+
+completed

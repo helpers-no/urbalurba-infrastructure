@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: investigation
+ref: service-semaphore
+status: backlog
+owner: tor-agent
+---
+
 # Investigate: SemaphoreUI as a UIS service
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Make [SemaphoreUI](https://semaphoreui.com) — a web UI and API for running
 Ansible (and Terraform/OpenTofu/PowerShell) playbooks — a standard, documented UIS

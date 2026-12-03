@@ -5,6 +5,10 @@ type: PLAN
 area: docs
 severity: medium
 created: 2026-08-25
+schema: urb-plan/1
+kind: plan
+ref: docs-external-services-has-no-user-facing-documentation
+owner: tor-agent
 ---
 
 # `external-services` is undiscoverable — no user-facing documentation

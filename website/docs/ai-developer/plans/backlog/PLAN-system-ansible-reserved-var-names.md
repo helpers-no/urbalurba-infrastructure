@@ -1,10 +1,16 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: system-ansible-reserved-var-names
+status: backlog
+owner: tor-agent
+---
+
 # Fix: 21 playbooks declare a variable named `namespace`, which Ansible reserves
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: No playbook shadows an Ansible reserved name.
 

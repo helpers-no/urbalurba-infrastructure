@@ -5,6 +5,10 @@ type: PLAN
 area: docs
 severity: low
 created: 2026-08-25
+schema: urb-plan/1
+kind: plan
+ref: docs-remove-playbooks-name-a-pod-that-may-not-exist
+owner: tor-agent
 ---
 
 # Remove playbooks tell operators to exec into a pod that may not exist

@@ -1,10 +1,17 @@
+---
+schema: urb-plan/1
+kind: plan
+ref: service-grafana-optional-datasources
+status: backlog
+owner: tor-agent
+investigation: cli-stack-profiles
+---
+
 # Plan: Grafana runs with only the datasources that exist
 
 > **IMPLEMENTATION RULES:** Before implementing this plan, read and follow:
 > - [WORKFLOW.md](../../WORKFLOW.md) - The implementation process
 > - [PLANS.md](../../PLANS.md) - Plan structure and best practices
-
-## Status: Backlog
 
 **Goal**: Make Grafana deployable with Prometheus alone, provisioning Loki and
 Tempo datasources only when those services are actually deployed — so a
