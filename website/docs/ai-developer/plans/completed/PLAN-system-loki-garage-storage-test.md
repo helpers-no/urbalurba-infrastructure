@@ -2,9 +2,10 @@
 schema: urb-plan/1
 kind: plan
 ref: system-loki-garage-storage-test
-status: active
+status: completed
 owner: tor-agent
 started: 2026-12-03
+completed: 2026-12-03
 ---
 
 # Plan: an opt-in Garage (S3) storage backend for Loki, to test viability on the TEST cluster
@@ -26,7 +27,7 @@ anywhere near production."
 **Last Updated**: 2026-12-03
 
 **Related**:
-[PLAN-service-epinio-004-object-storage](../completed/PLAN-service-epinio-004-object-storage.md)
+[PLAN-service-epinio-004-object-storage](PLAN-service-epinio-004-object-storage.md)
 — the proven reference this translates, not redesigns: Epinio already migrated its
 object store to Garage via a dedicated, bucket-scoped key, never the account-wide
 bootstrap key.
@@ -160,9 +161,23 @@ the Helm layer, neither a cluster/environment problem:
 With the hand-patched fix, `ops` got a clean install (Loki 3.6.20, pod Running 2/2),
 pushed a uniquely-marked log line, queried it back, and confirmed via `garage bucket
 info loki` afterward: non-zero size/objects, the dedicated key (`GKlocaldevloki03`)
-scoped `RW`, not the bootstrap key. Real data, over Garage, genuinely works. Not yet
-re-confirmed against the actual committed fix (as opposed to `ops`'s own hand-patched
-`--set` override) — asked for a second run in `urb-agents#2406`'s reply.
+scoped `RW`, not the bootstrap key. Real data, over Garage, genuinely works.
+
+**Re-confirmed against the actual merged fix** (`urb-agents#2406`, 2026-12-03,
+`ops`, after pulling the updated image to pick up `#671`): the real command, no
+hand-patch —
+
+```
+ansible-playbook ansible/playbooks/032-setup-loki.yml -e target_host=proxmox-test -e loki_storage_backend=garage
+```
+
+— ran clean end-to-end. Key and bucket correctly skipped (already existed); the
+**new 4i2 existence check correctly skipped the permission grant too this time**,
+proving that fix as well, not just the `bucketNames.ruler` one. Helm install
+succeeded, task 13's summary PASSed all six checks (ready/metrics/labels/push/query).
+`garage bucket info loki` grew from the earlier hand-patched run's 1 object/263B to 2
+objects/398B, same key, no duplicates — real accumulation across two independent
+runs, not a fresh bucket each time. Settled, on the real committed code.
 
 `ops`'s own viability read: mechanically solid once this merges, but holds off calling
 it prod-ready — Garage is still single-node with no documented HA/replication, so this
@@ -182,11 +197,20 @@ recommendation.
       `ops` found
 - [x] `ansible-playbook --syntax-check` passes on the changed playbook
 - [x] A task to `ops`, with the exact invocation, asking for the live ingestion/query
-      result on the TEST cluster — answered in full in `urb-agents#2406`: two real bugs
-      found and fixed above, ingestion/query proven over Garage, a viability read given.
-      Re-confirmation against the fixed code (not `ops`'s hand-patch) asked for as a
-      follow-up, not blocking this plan's own close — the design question `#2401`
-      raised has a real answer now.
+      result on the TEST cluster — answered in full in `urb-agents#2406`, then
+      re-confirmed against the real merged fix (not a hand-patch): two real bugs found
+      and fixed, ingestion/query proven over Garage twice independently, a viability
+      read given. `#2401`'s design question has a real, settled answer.
+
+## Shipped
+
+`#670` (1.6.265) and `#671` (1.6.266, the `bucketNames.ruler`/idempotency fix).
+
+## What's next
+
+Production readiness is a separate, larger question (`urb-agents#2407`,
+Terje's follow-on decision) about Garage's own durability story — not this plan's
+scope, which was "does the integration work." It does.
 
 ## Files to Modify
 
@@ -196,3 +220,7 @@ recommendation.
 - `provision-host/uis/tests/static/test-loki-garage-s3-backend.sh` (new)
 - `website/docs/services/storage/garage.md`
 - `website/docs/services/observability/loki.md`
+
+## How it ended
+
+completed
