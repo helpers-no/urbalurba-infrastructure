@@ -48,6 +48,31 @@ kubectl get pods -n monitoring -l app.kubernetes.io/name=opentelemetry-collector
 <!-- MANUAL: Service-specific configuration details -->
 _No configuration documentation yet. Edit this section to add details about OpenTelemetry Collector settings, secrets, and customization options._
 
+### Optional: bearer-token auth on the OTLP receivers
+
+(`urb-agents#2420`): `033-setup-otel-collector.yml` also accepts an opt-in bearer-token
+auth option on the OTLP receivers (grpc `:4317` and http `:4318`), off by default — same
+opt-in-overlay shape as [Loki's Garage backend](loki.md#storage). There is no `uis deploy
+otel-collector --auth` flag; this is a raw playbook invocation, the same pattern this
+repository already uses for a service's own one-off parameter before a CLI surface is
+justified:
+
+```bash
+ansible-playbook ansible/playbooks/033-setup-otel-collector.yml \
+  -e target_host=<host> -e otel_auth_token_secret=<secret-name>
+```
+
+`otel_auth_token_secret` names an **existing** Kubernetes Secret in the `monitoring`
+namespace, at key `token` by default (`otel_auth_token_secret_key` to use another key) —
+this playbook reads it, it does not provision it. Provision it however fits the cluster
+(an `ExternalSecret` from a secret store, or by hand); the playbook fails clearly if the
+named Secret isn't there. Only the Secret's **name** reaches the Helm overlay this
+playbook writes — the token's actual value never leaves Kubernetes, and this playbook
+reads it only to carry it into its own existing end-to-end checks (so turning auth on
+doesn't make `uis deploy otel-collector` fail its own pipeline validation). Once on,
+every OTLP client (every fleet agent sending Claude Code telemetry, for example) must
+present `Authorization: Bearer <token>` or get `401`.
+
 ## Undeploy
 
 ```bash
