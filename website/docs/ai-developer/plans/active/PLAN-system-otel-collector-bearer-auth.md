@@ -22,7 +22,7 @@ override back off on every reinstall.
 **Directive**: `urb-agents#2420` — `ops`, not urgent. Filed so it isn't lost, not
 asking to drop current work for it.
 
-**Last Updated**: 2026-12-04
+**Last Updated**: 2026-12-05
 
 ---
 
@@ -102,6 +102,52 @@ byte-identical against a backup before moving on.
 - [x] 1.4 No new secret key needed in `00-master-secrets.yml.template`: the Secret
       is provisioned by the operator, however fits their cluster (an
       `ExternalSecret`, or by hand) — this playbook only ever reads its name
+
+## Bugs found live by `ops` (2026-12-05), fixed
+
+`ops` live-tested the first shipped version on real prod and found two real bugs —
+the underlying Helm-level design (above) was confirmed correct and already working;
+both bugs were in this playbook's own Ansible/Jinja plumbing around it:
+
+1. **Recursive loop on template**: `otel_auth_token_secret`/`_key` were declared in
+   `vars:` as self-referencing templates (`"{{ otel_auth_token_secret |
+   default(...) }}"` — the same shape `loki_storage_backend` already uses). On the
+   ansible-core version running on `ops`'s host, that shape recurses
+   ("Recursive loop detected in template string") whenever the var is **not** also
+   passed via `-e` — i.e. on the documented default-usage invocation. `ops`'s
+   workaround was to pass `-e otel_auth_token_secret_key=token` explicitly every
+   time. Reproduced locally (ansible-core 2.21.4) with and without `-e`. **Fix**:
+   removed both `vars:` entries; a new first task (4a) resolves them once, via
+   `set_fact`, straight from the bare (possibly-undefined) extra-var into facts
+   (`_otel_auth_secret_name`/`_otel_auth_secret_key`) that shadow nothing — every
+   other reference in the file now uses those facts. (Note: `loki_storage_backend`
+   in `032-setup-loki.yml` uses the identical self-referencing shape and may be
+   exposed to the same recursion on this ansible-core version — out of scope for
+   this PR since it's a pre-existing file I haven't touched here; flagged to `ops`
+   on `#2420` rather than fixed silently.)
+2. **telemetrygen rejected `--otlp-header` outright**: `otel_auth_gen_header` was
+   built as a double-quoted outer Jinja literal. `ansible.builtin.command`'s own
+   `shlex`-based argument splitting strips that quote pair before exec — correct
+   for curl's `-H` (which wants the bare header text) but wrong for telemetrygen's
+   own `--otlp-header` parser, which requires the literal `key="value"` quote
+   characters to survive into argv. Stripping them made telemetrygen reject the
+   flag, failing task 10's ingestion test (and the cascading tasks 16/19/22),
+   which cascaded into task 25's final pipeline-validation failure — a
+   self-inflicted regression in this playbook's own E2E checks, not in the real
+   Helm-level auth. **Fix**: rebuilt `otel_auth_gen_header` with the quoting
+   inverted — a single-quoted outer word (so `shlex` strips only that pair)
+   wrapping a literal, un-escaped `"value"` pair, so the literal double quotes
+   survive into telemetrygen's own argv. `otel_auth_curl_header` is unchanged
+   (its double-quoted/quote-stripping shape was already correct for curl).
+
+Both fixes verified via standalone `ansible-playbook` runs against the real
+`vars:`/tasks content (no live cluster needed for the fix itself — the one
+`kubernetes.core.k8s_info` task was mocked), for both the no-`-e` default path and
+`ops`'s exact `-e otel_auth_token_secret=otel-fleet-token` call. Static test
+extended from 14 to 17 assertions: 2 new (no self-referencing `vars:` entry; the
+quote-preserving shape for `otel_auth_gen_header`, with a control for
+`otel_auth_curl_header`'s opposite shape) plus 5 existing ones updated for the
+new fact names/task numbers — all mutation-tested against the real file.
 
 ## What's not mine to build
 
