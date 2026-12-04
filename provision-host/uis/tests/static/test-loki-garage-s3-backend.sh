@@ -34,15 +34,22 @@ else
 fi
 
 start_test "🔴 the backend defaults to filesystem — this capability must be opt-in, never the shipped default"
-if grep -qE "loki_storage_backend:\s*\"\{\{\s*loki_storage_backend\s*\|\s*default\('filesystem'\)\s*\}\}\"" "$PLAYBOOK"; then
+if grep -qE "_loki_storage_backend:\s*\"\{\{\s*loki_storage_backend\s*\|\s*default\('filesystem'\)\s*\}\}\"" "$PLAYBOOK"; then
     pass_test
 else
     fail_test "no filesystem default found" "a bare loki_storage_backend var (or one defaulting to garage) would change behaviour for every existing deployment, not just one asked for"
 fi
 
-start_test "every new task is gated on loki_storage_backend == 'garage' — none of them can run by accident"
+start_test "🔴 the vars: entry does not self-reference loki_storage_backend (urb-agents#2420/#2539: a vars: entry reading its OWN name with | default(...) recurses — 'Recursive loop detected in template string' — on ansible-core 2.17.14, which is what this image's own unpinned pip install actually resolves to, whenever the var isn't also passed via -e, i.e. on this flag's own documented default path)"
+if grep -qE '^\s*loki_storage_backend:\s*"\{\{\s*loki_storage_backend\s*\|' "$PLAYBOOK"; then
+    fail_test "a self-referencing vars: entry is back" "loki_storage_backend: \"{{ loki_storage_backend | default(...) }}\" recurses on ansible-core 2.17.14 whenever -e isn't passed — read it into a differently-named fact instead (_loki_storage_backend, same as _target), never shadow the extra-var's own name"
+else
+    pass_test
+fi
+
+start_test "every new task is gated on _loki_storage_backend == 'garage' — none of them can run by accident"
 pb="$(grep -v '^[[:space:]]*#' "$PLAYBOOK")"
-_gate_count="$(grep -coE "when:.*loki_storage_backend == 'garage'" <<< "$pb")"
+_gate_count="$(grep -coE "when:.*_loki_storage_backend == 'garage'" <<< "$pb")"
 if [[ "$_gate_count" -ge 9 ]]; then
     pass_test
 else
@@ -82,7 +89,7 @@ grep -qF '/garage key import' <<< "$pb" \
     || fail_test "garage key import not found" "loki_garage_secret_key would never actually reach Garage"
 
 start_test "key import is guarded by an existence check on the key ID (idempotent, and correct after the ID rotates)"
-if grep -qF 'when: loki_storage_backend == '"'"'garage'"'"' and loki_garage_access_key not in loki_garage_key_list.stdout' <<< "$pb"; then
+if grep -qF 'when: _loki_storage_backend == '"'"'garage'"'"' and loki_garage_access_key not in loki_garage_key_list.stdout' <<< "$pb"; then
     pass_test
 else
     fail_test "import not guarded by ID" "a name check skips importing a ROTATED key ID whenever an old key still carries the name, leaving the configured key unknown to Garage (same bug class as urb-agents#2057)"
@@ -103,7 +110,7 @@ else
 fi
 
 start_test "🔴 the bucket-allow grant is guarded by an existence check (found live by ops, urb-agents#2406: unconditional + changed_when: true reports 'changed' on every re-run)"
-if grep -qF "when: loki_storage_backend == 'garage' and loki_garage_access_key not in loki_garage_bucket_info.stdout" <<< "$pb"; then
+if grep -qF "when: _loki_storage_backend == 'garage' and loki_garage_access_key not in loki_garage_bucket_info.stdout" <<< "$pb"; then
     pass_test
 else
     fail_test "grant not guarded" "every re-run would report changed even when nothing actually changed"
