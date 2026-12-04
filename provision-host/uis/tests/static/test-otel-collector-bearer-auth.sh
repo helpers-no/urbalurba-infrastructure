@@ -12,6 +12,20 @@
 # credentials, is that the real token ever lands in the overlay file Helm reads: Helm
 # only needs the Secret's NAME to mount it, so the overlay carries no secret at all —
 # confirmed against ops's own reference, verified live on prod (urb-agents#2420).
+#
+# ops then live-tested this on real prod and found two bugs in the first shipped
+# version (still urb-agents#2420), both guarded against regressing below:
+# 1. otel_auth_token_secret/_key were declared in vars: as self-referencing templates
+#    ("{{ otel_auth_token_secret | default(...) }}") — recurses on this ansible-core
+#    version whenever the var isn't passed via -e. Fixed by resolving both, once, in
+#    a task (4a), from the bare extra-var into facts (_otel_auth_secret_name/_key) with
+#    no vars: entry shadowing that name.
+# 2. otel_auth_gen_header was built with a double-quoted outer Jinja literal; command's
+#    own shlex-based arg splitting strips that quote pair before exec, which is correct
+#    for curl's -H (bare header text) but wrong for telemetrygen's --otlp-header, whose
+#    own parser requires the literal key="value" quote characters to survive into argv.
+#    Fixed by inverting the quoting: a single-quoted outer word wrapping a literal,
+#    un-escaped "value" pair.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/test-framework.sh"
@@ -36,19 +50,26 @@ else
     exit 1
 fi
 
-start_test "🔴 bearer auth defaults off — this capability must be opt-in, never the shipped default"
-if grep -qE "otel_auth_token_secret:\s*\"\{\{\s*otel_auth_token_secret\s*\|\s*default\(''\)\s*\}\}\"" "$PLAYBOOK"; then
+start_test "🔴 no vars: block entry self-references otel_auth_token_secret or _key (found live by ops, urb-agents#2420: this recurses — \"Recursive loop detected in template\" — on this ansible-core version whenever the var isn't passed via -e)"
+if grep -qE '^\s*otel_auth_token_secret(_key)?:\s*"\{\{\s*otel_auth_token_secret(_key)?\s*\|' "$PLAYBOOK"; then
+    fail_test "a self-referencing vars: entry is back" "otel_auth_token_secret: \"{{ otel_auth_token_secret | default(...) }}\" recurses on this ansible-core version whenever -e isn't passed (the exact loki_storage_backend shape) — resolve it once via set_fact from the bare extra-var instead (task 4a), never shadow the name in vars:"
+else
+    pass_test
+fi
+
+start_test "🔴 bearer auth defaults off — task 4a resolves it from the (possibly-undefined) extra-var into a fact, never a self-referencing vars: entry"
+if grep -qE "_otel_auth_secret_name:\s*\"\{\{\s*otel_auth_token_secret\s*\|\s*default\(''\)\s*\}\}\"" "$PLAYBOOK"; then
     pass_test
 else
     fail_test "no empty-string default found" "a bare otel_auth_token_secret var would change behaviour for every existing deployment, not just one asked for"
 fi
 
-start_test "every new auth task is gated on otel_auth_token_secret being set — none of them can run by accident"
-_gate_count="$(grep -coE "when:.*otel_auth_token_secret \| length > 0" <<< "$pb")"
+start_test "every new auth task is gated on _otel_auth_secret_name being set — none of them can run by accident"
+_gate_count="$(grep -coE "when:.*_otel_auth_secret_name \| length > 0" <<< "$pb")"
 if [[ "$_gate_count" -ge 4 ]]; then
     pass_test
 else
-    fail_test "only $_gate_count tasks gated" "expected at least 4 (4a, 4b, 4c, 4e) — an ungated task would run against the off-by-default deploy too"
+    fail_test "only $_gate_count tasks gated" "expected at least 4 (4b, 4c, 4d, 4f) — an ungated task would run against the off-by-default deploy too"
 fi
 
 start_test "the base manifest file (033-otel-collector-config.yaml) is never written to by this playbook"
@@ -59,8 +80,8 @@ else
 fi
 
 start_test "🔴 the Secret's real token value is never written into the overlay file Helm reads — only its NAME, as secretName"
-if grep -qE 'secretName:\s*\{\{\s*otel_auth_token_secret\s*\}\}' <<< "$_overlay_block" \
-    && ! grep -q '_otel_auth_token' <<< "$_overlay_block"; then
+if grep -qE 'secretName:\s*\{\{\s*_otel_auth_secret_name\s*\}\}' <<< "$_overlay_block" \
+    && ! grep -q '_otel_auth_token\b' <<< "$_overlay_block"; then
     pass_test
 else
     fail_test "the overlay references the token's value, not just the Secret's name" "a plaintext token in a Helm values file on disk is exactly the kind of leak this repo's own CLAUDE.md forbids — the Secret's name is enough for Helm to mount it; the value never needs to leave Kubernetes"
@@ -91,23 +112,38 @@ else
 fi
 
 start_test "the Helm install command appends the overlay only when the var is set, and otel_config_file is still passed unconditionally"
-if grep -qF -- "{{ ('-f ' + otel_auth_values_file) if otel_auth_token_secret | length > 0 else '' }}" <<< "$pb" \
+if grep -qF -- "{{ ('-f ' + otel_auth_values_file) if _otel_auth_secret_name | length > 0 else '' }}" <<< "$pb" \
     && grep -qF -- '-f {{ otel_config_file }}' <<< "$pb"; then
     pass_test
 else
     fail_test "helm command does not conditionally layer the overlay" "either the auth overlay never reaches Helm, or it would always be passed even when the path is empty"
 fi
 
-start_test "🔴 the token-reading tasks (4c, 4d) carry no_log — the real token passes through Ansible facts there"
+start_test "🔴 the token-reading task (4d) carries no_log — the real token passes through Ansible facts there"
 if grep -A5 '_otel_auth_token.*b64decode' <<< "$pb" | grep -qF 'no_log: true'; then
     pass_test
 else
     fail_test "no_log: true not found near the token-decoding task" "the real bearer token could land in Ansible's own verbose/diff output"
 fi
 
+start_test "🔴 otel_auth_gen_header preserves the literal quote characters telemetrygen's --otlp-header parser requires (found live by ops, urb-agents#2420: command's own shlex-based arg splitting strips a quote pair used only to group a shell word — exactly wrong for a flag whose value IS key=\"value\", quotes included)"
+_gen_header_def="$(sed -n '/otel_auth_gen_header: |-/{n;p}' "$PLAYBOOK")"
+if [[ "$_gen_header_def" == *'authorization="Bearer'* ]] && [[ "$_gen_header_def" != *'\"authorization=Bearer'* ]]; then
+    pass_test
+else
+    fail_test "quote-preserving shape not found" "telemetrygen rejects --otlp-header outright unless the literal \" characters survive ansible's own shlex split — a double-quoted outer Jinja literal gets its quotes stripped before telemetrygen ever sees them, which is exactly the regression ops hit live"
+fi
+
+start_test "control: otel_auth_curl_header keeps the OPPOSITE (quote-stripping) shape — curl wants the bare header text, not literal quote characters"
+if grep -qF -- "-H \\\"Authorization: Bearer" "$PLAYBOOK"; then
+    pass_test
+else
+    fail_test "otel_auth_curl_header's own double-quoted shape changed" "curl's -H wants the bare header text with no literal quote characters — if this ever becomes the same single-quoted shape as otel_auth_gen_header, curl would receive literal quote characters in the Authorization header value and 401"
+fi
+
 start_test "the 5 OTLP-touching end-to-end tasks (7, 10, 16, 19, 22) splice in the auth header/args"
 _auth_arg_count="$(grep -coE 'otel_auth_(curl|gen)_header' <<< "$pb")"
-# 4d defines both (2 occurrences) + 1 use in task 7 (curl) + 4 uses in tasks 10/16/19/22 (gen) = 7
+# 4e defines both (2 occurrences) + 1 use in task 7 (curl) + 4 uses in tasks 10/16/19/22 (gen) = 7
 if [[ "$_auth_arg_count" -ge 7 ]]; then
     pass_test
 else
@@ -115,7 +151,7 @@ else
 fi
 
 start_test "...and those 5 tasks are the ones that carry a templated no_log, so a real token never lands in this playbook's own run output when auth is on"
-_no_log_templated_count="$(grep -coF 'no_log: "{{ otel_auth_token_secret | length > 0 }}"' <<< "$pb")"
+_no_log_templated_count="$(grep -coF 'no_log: "{{ _otel_auth_secret_name | length > 0 }}"' <<< "$pb")"
 if [[ "$_no_log_templated_count" -ge 5 ]]; then
     pass_test
 else

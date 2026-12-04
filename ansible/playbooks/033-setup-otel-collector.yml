@@ -23,8 +23,13 @@
     # namespace - provisioned however the operator likes (ops's own prod instance uses an
     # ExternalSecret from OpenBao) - this playbook only ever reads the Secret's NAME for
     # Helm, and its value only for its own end-to-end checks below, never for the overlay.
-    otel_auth_token_secret: "{{ otel_auth_token_secret | default('') }}"
-    otel_auth_token_secret_key: "{{ otel_auth_token_secret_key | default('token') }}"
+    #
+    # 🔴 otel_auth_token_secret/_key are passed via -e, never declared here: a vars:
+    # entry that reads its own name with | default(...) (the loki_storage_backend shape)
+    # hits "Recursive loop detected in template" on this ansible-core version whenever
+    # it ISN'T passed via -e - confirmed live by ops (urb-agents#2420) and reproduced
+    # locally. Task 4a resolves both, once, straight from the bare (possibly-undefined)
+    # extra-var, into these two facts - everything past that point uses the facts only.
     otel_auth_values_file: "/tmp/otel-collector-auth-values.yaml"
 
     helm_repos:
@@ -61,51 +66,71 @@
       ansible.builtin.command: helm repo update
       changed_when: false
 
-    # 4a-4e run only when otel_auth_token_secret is set. otel_config_file is never
+    # 4b-4f run only when otel_auth_token_secret is set. otel_config_file is never
     # edited - same second-overlay-file shape as loki_storage_backend's 4a-4k
     # (032-setup-loki.yml). Unlike that case, the token's VALUE never goes in the
     # overlay: Helm only needs the Secret's NAME to mount it, so the overlay carries
-    # no secret - only 4c/4d, which read the value for this playbook's own checks
+    # no secret - only 4d/4e, which read the value for this playbook's own checks
     # below, need no_log.
-    - name: 4a. Confirm the auth Secret exists before pointing Helm at it
+    - name: 4a. Resolve the opt-in auth vars once, straight from the (possibly-undefined) extra-vars
+      ansible.builtin.set_fact:
+        _otel_auth_secret_name: "{{ otel_auth_token_secret | default('') }}"
+        _otel_auth_secret_key: "{{ otel_auth_token_secret_key | default('token') }}"
+
+    - name: 4b. Confirm the auth Secret exists before pointing Helm at it
       kubernetes.core.k8s_info:
         kind: Secret
-        name: "{{ otel_auth_token_secret }}"
+        name: "{{ _otel_auth_secret_name }}"
         namespace: "{{ namespace }}"
         context: "{{ _target }}"
       register: otel_auth_secret_info
-      when: otel_auth_token_secret | length > 0
+      when: _otel_auth_secret_name | length > 0
 
-    - name: 4b. Fail clearly if it doesn't - this playbook reads it, it does not create it
+    - name: 4c. Fail clearly if it doesn't - this playbook reads it, it does not create it
       ansible.builtin.fail:
         msg: >-
-          Secret '{{ otel_auth_token_secret }}' not found in namespace '{{ namespace }}'.
+          Secret '{{ _otel_auth_secret_name }}' not found in namespace '{{ namespace }}'.
           otel_auth_token_secret names an EXISTING Secret - this playbook reads it, it
           does not provision it. ops's own prod instance provisions it via an
           ExternalSecret from OpenBao (urb-agents#2420); create it the same way, or by
           hand, before retrying.
-      when: otel_auth_token_secret | length > 0 and otel_auth_secret_info.resources | default([]) | length == 0
+      when: _otel_auth_secret_name | length > 0 and otel_auth_secret_info.resources | default([]) | length == 0
 
-    - name: 4c. Read the token, for this playbook's OWN end-to-end checks below only
+    - name: 4d. Read the token, for this playbook's OWN end-to-end checks below only
       ansible.builtin.set_fact:
-        _otel_auth_token: "{{ otel_auth_secret_info.resources[0].data[otel_auth_token_secret_key] | b64decode }}"
+        _otel_auth_token: "{{ otel_auth_secret_info.resources[0].data[_otel_auth_secret_key] | b64decode }}"
       no_log: true
-      when: otel_auth_token_secret | length > 0
+      when: _otel_auth_secret_name | length > 0
 
-    - name: 4d. Build the curl/telemetrygen auth args this playbook's own checks splice in below (empty when off)
+    # 🔴 the two header args below are NOT interchangeable shapes, found live by ops
+    # (urb-agents#2420). ansible.builtin.command shlex-splits the whole command string
+    # before exec, which STRIPS a pair of double quotes used only to group a shell word -
+    # exactly what otel_auth_curl_header wants, so curl receives the bare header text with
+    # no literal quote characters. telemetrygen's own --otlp-header parser wants the
+    # OPPOSITE: its value is documented and parsed as literal key="value", quote characters
+    # included in the argument text itself - stripping them (the double-quoted shape this
+    # task used to build) makes telemetrygen reject the flag outright. So
+    # otel_auth_gen_header is built with the quoting inverted: a single-quoted OUTER shell
+    # word (shlex strips only that pair) wrapping a literal, un-escaped "value" pair, so the
+    # literal double quotes survive into telemetrygen's own argv. Written as a Jinja
+    # literal-block scalar (|-) with mixed string-literal delimiters, never a backslash
+    # escape on a quote matching its own delimiter - confirmed by hand that this Jinja
+    # engine does NOT unescape \" inside a "-delimited literal, it keeps the backslash.
+    - name: 4e. Build the curl/telemetrygen auth args this playbook's own checks splice in below (empty when off)
       ansible.builtin.set_fact:
-        otel_auth_curl_header: "{{ ('-H \"Authorization: Bearer ' + (_otel_auth_token | default('')) + '\"') if otel_auth_token_secret | length > 0 else '' }}"
-        otel_auth_gen_header: "{{ ('--otlp-header \"authorization=Bearer ' + (_otel_auth_token | default('')) + '\"') if otel_auth_token_secret | length > 0 else '' }}"
+        otel_auth_curl_header: "{{ ('-H \"Authorization: Bearer ' + (_otel_auth_token | default('')) + '\"') if _otel_auth_secret_name | length > 0 else '' }}"
+        otel_auth_gen_header: |-
+          {{ ("--otlp-header " + "'" + 'authorization="Bearer ' + (_otel_auth_token | default("")) + '"' + "'") if _otel_auth_secret_name | length > 0 else "" }}
       no_log: true
 
-    - name: 4e. Write the bearer-auth Helm overlay - the Secret's NAME only, never its value
+    - name: 4f. Write the bearer-auth Helm overlay - the Secret's NAME only, never its value
       ansible.builtin.copy:
         dest: "{{ otel_auth_values_file }}"
         content: |
           extraVolumes:
             - name: fleet-token
               secret:
-                secretName: {{ otel_auth_token_secret }}
+                secretName: {{ _otel_auth_secret_name }}
 
           extraVolumeMounts:
             - name: fleet-token
@@ -115,7 +140,7 @@
           config:
             extensions:
               bearertokenauth/fleet:
-                filename: /etc/otel/fleet-token/{{ otel_auth_token_secret_key }}
+                filename: /etc/otel/fleet-token/{{ _otel_auth_secret_key }}
 
             receivers:
               otlp:
@@ -136,13 +161,13 @@
                 - health_check
                 - bearertokenauth/fleet
         mode: '0644'
-      when: otel_auth_token_secret | length > 0
+      when: _otel_auth_secret_name | length > 0
 
     - name: 5. Install/upgrade OTEL Collector via Helm
       ansible.builtin.command: >
         helm upgrade --install otel-collector open-telemetry/opentelemetry-collector
         -f {{ otel_config_file }}
-        {{ ('-f ' + otel_auth_values_file) if otel_auth_token_secret | length > 0 else '' }}
+        {{ ('-f ' + otel_auth_values_file) if _otel_auth_secret_name | length > 0 else '' }}
         --namespace {{ namespace }}
         --create-namespace
         --timeout 600s
@@ -176,7 +201,7 @@
       delay: 15
       until: otlp_http_test.rc == 0 and (otlp_http_test.stdout.find('HTTP_CODE:405') != -1 or otlp_http_test.stdout.find('HTTP_CODE:404') != -1)
       failed_when: false
-      no_log: "{{ otel_auth_token_secret | length > 0 }}"
+      no_log: "{{ _otel_auth_secret_name | length > 0 }}"
 
     - name: 8. Test health check endpoint
       ansible.builtin.command: >
@@ -213,7 +238,7 @@
       delay: 10
       until: otel_ingestion_test.rc == 0
       failed_when: false
-      no_log: "{{ otel_auth_token_secret | length > 0 }}"
+      no_log: "{{ _otel_auth_secret_name | length > 0 }}"
 
     - name: 11. Wait for processing
       ansible.builtin.pause:
@@ -281,7 +306,7 @@
       delay: 10
       until: otel_e2e_logs_send.rc == 0
       failed_when: false
-      no_log: "{{ otel_auth_token_secret | length > 0 }}"
+      no_log: "{{ _otel_auth_secret_name | length > 0 }}"
 
     - name: 17. Wait for logs to be indexed in Loki
       ansible.builtin.pause:
@@ -312,7 +337,7 @@
       delay: 10
       until: otel_e2e_traces_send.rc == 0
       failed_when: false
-      no_log: "{{ otel_auth_token_secret | length > 0 }}"
+      no_log: "{{ _otel_auth_secret_name | length > 0 }}"
 
     - name: 20. Wait for traces to be indexed in Tempo
       ansible.builtin.pause:
@@ -343,7 +368,7 @@
       delay: 10
       until: otel_e2e_metrics_send.rc == 0
       failed_when: false
-      no_log: "{{ otel_auth_token_secret | length > 0 }}"
+      no_log: "{{ _otel_auth_secret_name | length > 0 }}"
 
     - name: 23. Wait for metrics to be scraped by Prometheus
       ansible.builtin.pause:
@@ -391,7 +416,7 @@
           - "Service endpoints:"
           - "  📊 OTLP gRPC: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4317"
           - "  📊 OTLP HTTP: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4318"
-          - "  🔑 Bearer-token auth: {{ 'ON (Secret: ' + otel_auth_token_secret + ')' if otel_auth_token_secret | length > 0 else 'off (default - set otel_auth_token_secret to turn on)' }}"
+          - "  🔑 Bearer-token auth: {{ 'ON (Secret: ' + _otel_auth_secret_name + ')' if _otel_auth_secret_name | length > 0 else 'off (default - set otel_auth_token_secret to turn on)' }}"
           - "  🏥 Health Check: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:13133"
           - "  📈 Metrics: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:8888"
           - ""
