@@ -16,7 +16,6 @@ Plans currently being implemented. Maximum 1-2 at a time.
 | Plan | Goal | Updated |
 |------|------|---------|
 | [Plan: a first-class, opt-in bearer-token auth option for otel-collector](PLAN-system-otel-collector-bearer-auth.md) | `033-setup-otel-collector.yml` gains an opt-in bearer-token auth option, | 2026-12-05 |
-| [system-loki-recursion-bug-fix](PLAN-system-loki-recursion-bug-fix.md) | — | 2026-12-05 |
 | [Plan: a template can install an application that spans several services](PLAN-templates-001-multi-instance-deploy.md) | `uis template install <app>` can deploy and configure a multi-instance | 2026-12-03 |
 | [Plan: move Garage out of the cluster for production durability](PLAN-system-garage-production-durability.md) | give Garage the same outside-the-cluster + ZFS-backup-tier treatment | 2026-12-03 |
 | [Plan: Deploy SemaphoreUI as a standard UIS service](PLAN-service-semaphore-001-deploy.md) | `uis deploy semaphore` on a clean installation produces a reachable | 2026-12-03 |
