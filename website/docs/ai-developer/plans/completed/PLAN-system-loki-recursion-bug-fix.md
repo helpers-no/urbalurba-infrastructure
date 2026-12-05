@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: system-loki-recursion-bug-fix
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-04
 started: 2026-12-04
 work_items: [2539]
+completed: 2026-12-05
 ---
 
 # system-loki-recursion-bug-fix
@@ -68,3 +69,7 @@ today, on the image this repo actually ships.
 - [x] Static test passes and is mutation-tested
 - [x] No behaviour change for any deployment beyond fixing the crash itself —
       same default (`filesystem`), same opt-in gate, same Helm overlay shape
+
+## How it ended
+
+fixed, shipped, merged — PR #678, image 1.6.271, digest-verified; ops confirmed on urb-agents#2539
