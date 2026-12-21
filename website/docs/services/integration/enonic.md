@@ -48,6 +48,23 @@ kubectl get pods -n enonic
 curl http://enonic.localhost
 ```
 
+### Deep check: Content Studio under a real browser
+
+`./uis verify enonic` only ever curls Enonic — it never runs the admin UI's own
+JavaScript, so a client-side break (a static asset that moved, a broken bundle)
+can pass it while Content Studio itself is unusable. For that:
+
+```bash
+./uis enonic verify-content-studio
+```
+
+Drives a real, pinned Chromium (the [browserless](../automation/browserless.md)
+service) through su-authenticated Basic auth: loads `/admin`, finds and opens
+Content Studio by its visible name, and asserts it renders real content — not
+just that curl sees the words "Enonic XP" in the HTML. Needs `browserless`
+deployed too (`./uis deploy browserless`) and npm registry egress, which is why
+it's a separate, explicit command rather than part of `verify` or `test-all`.
+
 ## Configuration
 
 Enonic XP configuration is in `manifests/085-enonic-config.yaml`. Key settings:
@@ -85,6 +102,8 @@ Since XP 8, `xp.suPassword` only accepts a `{sha512}`/`{sha256}` hash — plaint
 | `ansible/playbooks/085-setup-enonic.yml` | Deployment playbook |
 | `ansible/playbooks/085-remove-enonic.yml` | Removal playbook |
 | `ansible/playbooks/085-test-enonic.yml` | E2E verification (6 tests) |
+| `manifests/086-enonic-content-studio-test.yaml` | ConfigMap: the Content Studio browser-check script |
+| `ansible/playbooks/086-test-enonic-content-studio.yml` | Deep verification: Content Studio under a real browser |
 
 ## Undeploy
 

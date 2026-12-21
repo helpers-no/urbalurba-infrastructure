@@ -143,6 +143,10 @@ _impl_subs_for() {
 # Subcommands that exist as functions but are not user-facing verbs.
 SUB_EXEMPT=(
     "browserless verify_session"   # a helper of `browserless verify`, not a verb
+    "enonic verify_content_studio"  # bash functions can't have hyphens; the
+                                     # dispatched/documented verb is spelled
+                                     # verify-content-studio (same mismatch as
+                                     # browserless verify_session above)
     # ⚠️ `uis template check` with NO id runs the listing; `check_all` is the
     # function that does it, not a verb anyone types. Named by the same
     # convention the scan derives subcommands from, which is why it is caught —

@@ -170,6 +170,7 @@ Authentik:
 
 Enonic XP:
   enonic verify                  Run E2E health checks on Enonic XP
+  enonic verify-content-studio   Drive Content Studio end to end (deep check, via browserless)
 
 MinIO:
   minio verify                   Run E2E health checks on MinIO object storage
@@ -2994,6 +2995,13 @@ cmd_enonic_verify() {
     run_verify_playbook "085-test-enonic.yml"
 }
 
+cmd_enonic_verify_content_studio() {
+    print_section "Verifying Content Studio loads under a real browser (via browserless)"
+    echo "  Deep check — needs browserless deployed too, and npm registry egress."
+    echo "  Deliberately NOT part of enonic verify or test-all; see 086-test-enonic-content-studio.yml."
+    run_verify_playbook "086-test-enonic-content-studio.yml"
+}
+
 # PostgREST is multi-instance: one Deployment per consuming app, so there is no
 # single instance to verify. --app is required, exactly as it is for deploy.
 cmd_neko_verify() {
@@ -3718,11 +3726,15 @@ main() {
                 verify)
                     cmd_enonic_verify
                     ;;
+                verify-content-studio)
+                    cmd_enonic_verify_content_studio
+                    ;;
                 *)
                     log_error "Unknown enonic command: $subcmd"
                     echo ""
                     echo "Commands:"
-                    echo "  enonic verify    Run E2E health checks on Enonic XP"
+                    echo "  enonic verify                   Run E2E health checks on Enonic XP"
+                    echo "  enonic verify-content-studio    Drive Content Studio end to end (via browserless)"
                     exit "$EXIT_GENERAL_ERROR"
                     ;;
             esac
