@@ -292,7 +292,38 @@ mounting finished) as cheap insurance, and — if it still comes back blank —
 gather richer diagnostics (element count, shadow-root count, HTML length,
 `readyState`, URL) into the failure message, so a next occurrence explains
 itself instead of repeating the same bare "blank" result a third time.
-`version.txt` → `1.6.279`. Re-run requested from ops.
+`version.txt` → `1.6.279`. Re-run requested from ops (`urb-agents#2829`).
+
+### ops's ninth/tenth/eleventh runs (2026-12-21): the login race survived a restart too — stopped guessing, made it self-diagnosing
+
+ops re-ran 3 times on the SAME pods from the shadow-DOM diagnostic round
+(now 6 runs deep since the last restart) and got 4 *different* failure
+symptoms across those 6 runs, zero passes: popup-closed once, blank-0-chars
+twice, page/context-closed once, login-disabled twice — including the
+disabled-button symptom recurring after only 4-6 runs, not "dozens". ops
+flagged, correctly, that this undercuts the `#2826` "needs dozens of runs to
+accumulate" framing — the login race looks like a genuine intermittent
+condition that fresh pods happened to dodge 3 times in a row by luck, not
+one that fresh pods reliably fix. ops proposed restarting again but held off
+unilaterally to report the full picture first, since a second restart is a
+bigger intervention than what was asked.
+
+Declined to ship a fourth guess at the login timing with no new information
+— two guesses already (`pressSequentially`, the 15s-timeout removal) hadn't
+landed a conclusive fix, and this result suggests the real cause isn't
+timing margin at all. Instead made the failure self-diagnosing: the login
+step now collects console errors, page errors, and failed network requests
+from the moment the page is created, and reports those — plus the button's
+own `disabled` attribute and both fields' typed lengths (never the password
+itself) — if the button still never enables. Whatever is really gating that
+button (plausibly a stuck/failed background request unrelated to the typing
+at all, given identical inputs sometimes pass and sometimes don't) now has a
+chance to show itself directly.
+
+`version.txt` → `1.6.280`. Asked ops to restart both pods (their own
+proposal) and run a real statistical sample (≈10 runs) rather than another
+2-3, so the next report has enough data to actually settle whether this is
+intermittent-by-nature or something the new diagnostics can pin down.
 
 ## Acceptance Criteria
 

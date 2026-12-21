@@ -134,6 +134,23 @@
 #    shadow-root counts, HTML length, readyState) on a failure that still
 #    comes back blank, so a next occurrence explains itself instead of
 #    repeating the same bare "blank" result a third time.
+#
+# 8. THE LOGIN-BUTTON RACE (bug 3) RECURRED ON FRESH PODS TOO — NOT JUST
+#    STALE-POD STATE AFTER ALL; MADE SELF-DIAGNOSING INSTEAD OF GUESSED AT AGAIN
+#
+#    ops restarted both pods (confirming bug 3/6's "accumulated state"
+#    theory) and got 3 clean login passes — but a later batch of runs on
+#    those SAME freshly-restarted pods hit the disabled-button symptom again,
+#    twice, with identical code and inputs. So pod staleness was not the
+#    (whole) explanation either; this is a genuine intermittent condition,
+#    cause still unknown. Rather than guess at a fourth tweak with no new
+#    information, the login step now collects console errors, page errors,
+#    and failed network requests from the moment the page is created, and —
+#    only if the submit button still never becomes enabled — reports those
+#    plus the button's own `disabled` attribute and both fields' actual
+#    typed lengths (never the password value itself) in the failure, so
+#    whatever is really gating that button has a chance to show itself
+#    directly instead of needing another round of blind hypotheses.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -208,7 +225,7 @@ data:
     // text/email field immediately before it), not by a guessed id/selector,
     // since that markup is exactly as unstable across versions as the admin
     // tool URLs this check already avoids hardcoding elsewhere.
-    async function loginIfNeeded(page) {
+    async function loginIfNeeded(page, diag) {
       const password = page.locator('input[type="password"]').first();
       const present = await password.isVisible({ timeout: 10000 }).catch(() => false);
       if (!present) {
@@ -234,14 +251,39 @@ data:
 
       const submit = page.locator('button[type="submit"], input[type="submit"]').first();
       if (await submit.isVisible({ timeout: 2000 }).catch(() => false)) {
-        // No explicit timeout here — Playwright's own default (30s) is what
-        // every prior round actually succeeded under. A tighter 15s,
-        // introduced incidentally alongside pressSequentially() above with
-        // no real reason to shrink it, reproducibly starved the button's own
-        // validation of margin it had relied on (ops's 5th run,
-        // urb-agents#2809) — pressSequentially types slower than fill() by
-        // design, so it needs AT LEAST as much headroom as before, not less.
-        await submit.click();
+        try {
+          // No explicit timeout here — Playwright's own default (30s) is
+          // what every prior round actually succeeded under. A tighter 15s,
+          // introduced incidentally alongside pressSequentially() above with
+          // no real reason to shrink it, reproducibly starved the button's
+          // own validation of margin it had relied on (ops's 5th run,
+          // urb-agents#2809) — pressSequentially types slower than fill() by
+          // design, so it needs AT LEAST as much headroom as before, not
+          // less.
+          await submit.click();
+        } catch (e) {
+          // ops has now seen this button stay disabled for the FULL 30s
+          // timeout on some runs and not others, with identical inputs
+          // against the identical pod, and restarting both pods did not
+          // reliably clear it (urb-agents#2809) — so this is not simply
+          // "stale pod state" either. Rather than guess at a fourth timing
+          // tweak with no new information, capture what could explain a
+          // button staying disabled for reasons that have nothing to do
+          // with our typing at all — e.g. a stuck background request the
+          // form is waiting on — so the NEXT occurrence is self-explanatory.
+          const disabledAttr = await submit.getAttribute('disabled').catch(() => 'unknown');
+          const usernameLen = await username.inputValue().then((v) => v.length).catch(() => -1);
+          const passwordLen = await password.inputValue().then((v) => v.length).catch(() => -1);
+          throw new Error(
+            'login submit button never became enabled: ' + redact(e) + ' diag=' + JSON.stringify({
+              disabledAttr: disabledAttr,
+              usernameFieldLen: usernameLen,
+              passwordFieldLen: passwordLen,
+              recentConsoleErrors: diag.consoleErrors.slice(-10),
+              recentFailedRequests: diag.failedRequests.slice(-10),
+            })
+          );
+        }
       } else {
         await password.press('Enter');
       }
@@ -251,8 +293,21 @@ data:
     async function checkAdminConsole(context) {
       try {
         const page = await context.newPage();
+        // Collected from page creation onward so a login failure can show
+        // what the page itself saw go wrong, not just that the button never
+        // enabled — a stuck/failed background request the form is gated on
+        // would show up here instead of needing a fifth blind guess.
+        const diag = { consoleErrors: [], failedRequests: [] };
+        page.on('console', (msg) => {
+          if (msg.type() === 'error') diag.consoleErrors.push(redact(msg.text()));
+        });
+        page.on('pageerror', (err) => diag.consoleErrors.push('pageerror: ' + redact(err)));
+        page.on('requestfailed', (req) => {
+          const f = req.failure();
+          diag.failedRequests.push(redact(req.url()) + ' :: ' + redact(f ? f.errorText : 'unknown'));
+        });
         await gotoWithRetry(page, 'http://' + ENONIC_HOST + '/admin');
-        await loginIfNeeded(page);
+        await loginIfNeeded(page, diag);
         const title = await page.title();
         const body = await page.evaluate(() => (document.body ? document.body.innerText : ''));
         if (!/enonic/i.test(title) && !/enonic/i.test(body)) {
