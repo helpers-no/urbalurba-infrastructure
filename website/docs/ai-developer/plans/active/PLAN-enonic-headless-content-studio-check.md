@@ -94,19 +94,42 @@ a `RESULT:` line the playbook's own `assert` parses).
       hyphen/underscore help-vs-function-name mismatch, same as
       `browserless verify_session`'s existing exemption.
 - [x] 1.3 Update docs and bump `version.txt`.
-- [ ] 1.4 Ship as a PR (stacked on `feat/enonic-xp-8.1.4-upgrade` / PR #685,
-      since this specific run is meant to validate THAT branch's browser
-      path — retarget to `main` once #685 merges, per the stacked-PR
+- [x] 1.4 Ship as a PR (PR #686, stacked on `feat/enonic-xp-8.1.4-upgrade` /
+      PR #685, since this specific run is meant to validate THAT branch's
+      browser path — retarget to `main` once #685 merges, per the stacked-PR
       convention).
-- [ ] 1.5 Coordinate with whoever operates the TEST k3s on Proxmox (`ops`,
-      per the fleet's division of labor) to: deploy this branch (Enonic
-      8.1.4 + the new test command) there, rebuild the provision-host image
-      if needed to pick up the new playbook (a clean server, unlike imac's
-      desktop, should have the memory headroom that build needed), ensure
-      `browserless` is deployed in that cluster, and run
-      `./uis enonic verify-content-studio`.
+- [x] 1.5 Coordinate with whoever operates the TEST k3s on Proxmox (`ops`,
+      per the fleet's division of labor) — sent via `urb-agents#2813`. ops
+      checked out the branch, built the image, deployed Enonic 8.1.4 and
+      browserless on `proxmox-test`, and ran the check.
 - [ ] 1.6 Record the result here and on `urb-agents#2809`/`#2798`. On pass,
       PR #685's validation is complete including the browser path.
+
+### ops's first run (2026-12-21): FAIL, two bugs in the check itself, fixed
+
+ops ran the check 3 times against a healthy Enonic 8.1.4 + browserless on
+`proxmox-test`. Both failures were in the test script, not the 8.1.4 upgrade —
+ops confirmed the cluster side directly with curl before reporting:
+
+1. **`httpCredentials` (HTTP Basic Auth) does not authenticate the admin SPA's
+   own session.** ops's own `curl -u su:<pw> .../admin` returns 200 but the
+   BODY is still the static login form — true on 7.x too, so not an 8.1.4
+   regression. Check **A** was passing on a technicality (the login page's own
+   title/body also says "Enonic XP"), so check **B** always timed out looking
+   for Content Studio on a page that was never actually logged in. Fixed by
+   driving the SPA's real login form (fill the page's one password field and
+   the text/email field before it, submit) when one is visible, found by role
+   rather than a guessed id/selector.
+2. **`page.goto()` to `/admin` failed with `net::ERR_CONNECTION_REFUSED` in 2
+   of 3 runs**, isolated by ops to Chrome's own network stack on a freshly-
+   connected browserless session (not DNS, not CoreDNS, not the service — 10
+   back-to-back curls from the browserless node and from inside the
+   browserless pod itself both hit Enonic instantly every time). Fixed with a
+   bounded retry (3 attempts, short backoff) around that first navigation
+   only.
+
+Both fixes landed on the same branch/PR #686 (`version.txt` → `1.6.274`).
+Re-run requested from ops via `urb-agents#2813`.
 
 ## Acceptance Criteria
 

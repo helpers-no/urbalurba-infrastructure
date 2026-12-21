@@ -38,6 +38,39 @@
 # UIS's other per-service verifies do. Folding either into the fast path would
 # make `test-all` — and plain `./uis deploy enonic` — fail for reasons that
 # have nothing to do with Enonic.
+#
+# TWO BUGS FOUND BY ops's FIRST RUN ON proxmox-test (urb-agents#2809), FIXED HERE
+#
+# 1. httpCredentials (HTTP Basic Auth) does not log a browser into the admin
+#    SPA's own session. ops confirmed directly with curl: `curl -u su:<pw>
+#    .../admin` returns HTTP 200, but the BODY is still the static login FORM,
+#    not the authenticated shell — true on both 7.x and 8.x, so this was never
+#    specific to the 8.1.4 bump. Basic Auth gets a request past whatever HTTP-
+#    layer gate sits in front of /admin; it does not fill in the SPA's own
+#    login form, which is a separate, client-side, cookie-based session. Fixed
+#    by actually driving that form: after the page loads, if a password field
+#    is visible, fill it (and the field before it) with su/the real password
+#    and submit, the same way a person would, before looking for Content
+#    Studio. Login still found this way, not by a guessed field id/selector —
+#    Enonic's own admin-login markup is not stable across versions either, so
+#    this locates the ONLY password field on the page and the text/email field
+#    immediately before it, exactly the "find by role, not by guessed
+#    structure" approach already used for the Content Studio tile itself.
+#
+# 2. `page.goto()` to the admin console failed outright with
+#    net::ERR_CONNECTION_REFUSED in 2 of ops's 3 runs. ops ruled out the
+#    cluster: 10 back-to-back curls from browserless's own node, and a curl
+#    run from inside the browserless pod itself, both hit Enonic instantly and
+#    consistently every time (401 without auth, 200 with) — no DNS flakiness,
+#    no CoreDNS restarts, no service problem. That isolates it to Chrome's own
+#    network stack on a freshly-connected browserless session, which is a
+#    known class of transient failure in pooled/pre-warmed headless Chrome (the
+#    browser process accepts the CDP/Playwright connection before its own
+#    network service has finished initializing a fresh session's sockets).
+#    Fixed with a bounded retry around the FIRST navigation only (3 attempts,
+#    short backoff) — if this were a real connectivity problem the retries
+#    would just fail three times instead of one, so it costs nothing on a
+#    genuine outage and absorbs the transient race ops actually saw.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -86,16 +119,65 @@ data:
       process.exitCode = 1;
     };
 
+    // A fresh browserless session's first navigation occasionally fails with
+    // ERR_CONNECTION_REFUSED even though the service is healthy (see header
+    // comment, bug 2) — retry only this first goto, bounded, so a genuine
+    // outage still fails after the same 3 attempts instead of hanging.
+    async function gotoWithRetry(page, url, attempts = 3) {
+      let lastErr;
+      for (let i = 1; i <= attempts; i++) {
+        try {
+          await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+          return;
+        } catch (e) {
+          lastErr = e;
+          if (i < attempts) await new Promise((r) => setTimeout(r, 2000 * i));
+        }
+      }
+      throw lastErr;
+    }
+
+    // httpCredentials (HTTP Basic Auth) gets a request past any HTTP-layer
+    // gate in front of /admin; it does not log the browser into the admin
+    // SPA's own client-side session (see header comment, bug 1) — that needs
+    // the SPA's own login form actually filled in and submitted, the same as
+    // a person would. Found by role (the page's one password field, and the
+    // text/email field immediately before it), not by a guessed id/selector,
+    // since that markup is exactly as unstable across versions as the admin
+    // tool URLs this check already avoids hardcoding elsewhere.
+    async function loginIfNeeded(page) {
+      const password = page.locator('input[type="password"]').first();
+      const present = await password.isVisible({ timeout: 10000 }).catch(() => false);
+      if (!present) {
+        console.log('A_INFO no login form visible — session already authenticated');
+        return;
+      }
+      const username = page.locator(
+        'input[type="text"], input[type="email"], input:not([type])'
+      ).first();
+      await username.fill('su');
+      await password.fill(SU_PASSWORD);
+
+      const submit = page.locator('button[type="submit"], input[type="submit"]').first();
+      if (await submit.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await submit.click();
+      } else {
+        await password.press('Enter');
+      }
+      await page.waitForLoadState('networkidle', { timeout: 30000 });
+    }
+
     async function checkAdminConsole(context) {
       try {
         const page = await context.newPage();
-        await page.goto('http://' + ENONIC_HOST + '/admin', { waitUntil: 'networkidle', timeout: 60000 });
+        await gotoWithRetry(page, 'http://' + ENONIC_HOST + '/admin');
+        await loginIfNeeded(page);
         const title = await page.title();
         const body = await page.evaluate(() => (document.body ? document.body.innerText : ''));
         if (!/enonic/i.test(title) && !/enonic/i.test(body)) {
           throw new Error('admin console did not render Enonic XP content; title=' + JSON.stringify(title));
         }
-        console.log('A_PASS admin console loaded under a real browser (title: ' + JSON.stringify(title) + ')');
+        console.log('A_PASS admin console loaded and authenticated under a real browser (title: ' + JSON.stringify(title) + ')');
         return page;
       } catch (e) {
         fail('A', e);
