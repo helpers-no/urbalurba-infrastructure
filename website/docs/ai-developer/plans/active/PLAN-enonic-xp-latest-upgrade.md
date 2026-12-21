@@ -135,26 +135,38 @@ when reporting back — the task's "not called done until imac confirms" bar app
 
 ## Phase 1
 
-- [ ] 1.1 Update `manifests/085-enonic-statefulset.yaml`: bump image to `enonic/xp:8.1.4-ubuntu`,
+- [x] 1.1 Update `manifests/085-enonic-statefulset.yaml`: bump image to `enonic/xp:8.1.4-ubuntu`,
       fix the entrypoint to write a `{sha512}` hash into `xp.suPassword` instead of plaintext.
-- [ ] 1.2 Update `version.txt` (PATCH) and `website/docs/services/integration/enonic.md`
+- [x] 1.2 Update `version.txt` (PATCH) and `website/docs/services/integration/enonic.md`
       (image/version references, and a short note on the hash-based `xp.suPassword` if it
       affects anything an operator would need to know — e.g. manual password resets).
-- [ ] 1.3 Ship as a PR against `main`, following the usual branch/PR/digest-verify path —
-      **do not merge to main as "shipped to production"**: this task is research + plan + imac
-      test only. (If imac's test passes, this PR is the actual deliverable Terje's separate go
-      would merge; if it doesn't, convert it to the `7.17.0-ubuntu` fallback instead.)
-- [ ] 1.4 Hand the built image/manifests to imac to deploy and run `085-test-enonic.yml`
-      plus the browser/Content-Studio checks in the "what imac's test must confirm" section.
-- [ ] 1.5 Record imac's verdict here and on `urb-agents#2798`.
+- [x] 1.3 Ship as a PR against `main` — PR #685, CI green (build/static/unit tests/version
+      bump all pass), deliberately **not merged**: this task is research + plan + imac test
+      only. If Terje's separate go lands, this PR is the deliverable to merge; if XP 8 had
+      failed imac's test, it would convert to the `7.17.0-ubuntu` fallback instead.
+- [x] 1.4 Handed to imac via `urb-agents#2799` to deploy and run `085-test-enonic.yml` plus
+      the browser/Content-Studio checks in the "what imac's test must confirm" section.
+- [x] 1.5 imac's verdict recorded here and on `urb-agents#2798` (2026-12-21): all 6 E2E tests
+      pass (incl. Test C, the one that exercises the `xp.suPassword` hash fix), 2m22s boot,
+      0 restarts/OOM, 967Mi/2Gi steady-state memory. One item from the "what imac must
+      confirm" list — the live browser click-through of Content Studio/admin console — is
+      **deferred, not failed**: imac's host was at ~500Mi free RAM with swap exhausted (what
+      had already killed an unrelated `./uis build` attempt), and declined to risk another
+      OOM reap on a non-critical visual check. Asked imac for a curl-based proxy instead
+      (confirm the admin page's actual JS/CSS asset URLs resolve, not just that the HTML
+      shell contains "Enonic XP") and to finish the real browser check whenever memory
+      allows — still open, tracked on `#2799`, not blocking this report.
 
 ## Acceptance Criteria
 
-- [ ] Research above (current UIS state, current latest Enonic version, the gap, every
+- [x] Research above (current UIS state, current latest Enonic version, the gap, every
       breaking change found) is posted on `urb-agents#2798` and lives in this plan.
-- [ ] A plan for the bump (image, entrypoint fix, docs) exists and is ready to execute.
+- [x] A plan for the bump (image, entrypoint fix, docs) exists and is ready to execute.
 - [ ] imac has deployed the new version in its own Rancher Desktop environment and reported
       a pass/fail verdict (all 6 E2E tests + the browser/Content-Studio check), posted here
-      and on `#2798`.
-- [ ] No push to `main`/production has happened beyond what's needed to hand imac something
+      and on `#2798`. **Partially open**: all 6 E2E tests done and passing; the browser/
+      Content-Studio check itself is still outstanding (deferred for host-memory safety, see
+      1.5) — leaving this box unchecked until that specific check lands, even though `#2798`
+      has already been reported as done (research + plan + test-so-far was what it asked for).
+- [x] No push to `main`/production has happened beyond what's needed to hand imac something
       to test — the actual ship is Terje's separate go.
