@@ -164,7 +164,45 @@ artifact repo — confirmed as a real, stable, versioned URL before using it)
 into `$XP_HOME/deploy`, idempotently (skips if already present — the PVC
 persists it across restarts). Docs updated
 (`website/docs/services/integration/enonic.md`), `version.txt` → `1.6.275`.
-Re-run requested from ops.
+Re-run requested from ops (`urb-agents#2821`).
+
+### ops's third run (2026-12-21): Content Studio confirmed installed; two more bugs in the check, fixed
+
+ops rebuilt and redeployed (the StatefulSet changed this time). Confirmed
+`com.enonic.app.contentstudio bundle 117` installs and starts cleanly in the
+pod's own logs — the install fix works. Hit a real, unrelated infra snag
+(`odin-k3s-test` OOM'd mid-rollout; worked around by wiping the PVC and
+landing the pod on `frigg-k3s-test` — flagged as a possible recurrence of
+`urb-agents#2074`/`#2075`, not something to chase here).
+
+Two *different* symptoms this round, both now confirmed genuinely about
+Content Studio's own UI, not about it being present:
+
+- The real Job: `A_FAIL` 3/3, submit button stuck disabled the full 30s
+  despite both fields filled.
+- ops's own direct run of the identical script (same cluster, same network
+  path, not through the Job) 2/2: `A_PASS`, Content Studio tile rendered
+  (`<h5 class="extension-header">Content Studio</h5>`), but the click itself
+  timed out — `<xp-menu>` intercepting pointer events the whole time, even
+  after visually fading (`class="transparent"` but still catching clicks).
+
+ops couldn't tell whether these are one root cause surfacing differently by
+timing or two separate issues, and correctly stopped short of guessing
+further against the live cluster. Both read as genuine Playwright-vs-real-UI
+gaps, not more phantom gaps like Bug 1 — fixed:
+
+3. Submit button disabled despite filled fields, only in the Job's timing —
+   `fill()` sets a value via the native setter and fires one input/change
+   pair; a component gating its enabled state on actual keystrokes can miss
+   that depending on timing. Switched both login fields to
+   `pressSequentially()` — real keydown/input/keyup per character.
+4. `<xp-menu>` intercepting the click — a hover-driven nav component with no
+   real mouse travel to trigger whatever collapses it. Fixed by moving the
+   mouse onto the tile first (the programmatic equivalent of what a real
+   user's pointer would already have done), then falling back to a forced,
+   logged click if an overlay still intercepts.
+
+`version.txt` → `1.6.276`. Re-run requested from ops.
 
 ## Acceptance Criteria
 

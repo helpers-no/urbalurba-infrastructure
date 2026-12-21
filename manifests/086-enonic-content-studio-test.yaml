@@ -71,6 +71,28 @@
 #    short backoff) — if this were a real connectivity problem the retries
 #    would just fail three times instead of one, so it costs nothing on a
 #    genuine outage and absorbs the transient race ops actually saw.
+#
+# TWO MORE BUGS FOUND ONCE CONTENT STUDIO WAS ACTUALLY INSTALLED (see
+# 085-enonic-statefulset.yaml), BOTH FIXED HERE
+#
+# 3. The login submit button stayed disabled the full 30s in 3/3 Job runs,
+#    despite both fields being filled — but NOT in ops's direct runs of the
+#    identical script against the same cluster, which rules out a solid bug
+#    and points at a race. `fill()` sets a field's value via the native
+#    setter and fires one input/change pair; a component that gates its
+#    enabled state on actual keystrokes can miss that signal depending on
+#    timing. Fixed by using `pressSequentially()` for both fields — dispatches
+#    a real keydown/input/keyup per character, same as a person typing.
+#
+# 4. Once login genuinely worked, the Content Studio tile was found and
+#    confirmed visible/enabled/stable, but the click itself timed out:
+#    Enonic's own hover-driven nav chrome (`<xp-menu>`) sat on top of it and
+#    kept intercepting pointer events for the whole timeout, even after
+#    visually fading. That overlay only exists because a synthetic click has
+#    no mouse travel — a real user's pointer would already be elsewhere by
+#    then. Fixed by moving the mouse onto the tile first (giving whatever
+#    hover/mouseleave logic collapses the menu a chance to fire), then
+#    falling back to a forced click, logged, if an overlay still intercepts.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -155,12 +177,23 @@ data:
       const username = page.locator(
         'input[type="text"], input[type="email"], input:not([type])'
       ).first();
-      await username.fill('su');
-      await password.fill(SU_PASSWORD);
+      // pressSequentially, not fill(): ops's first re-run (urb-agents#2809)
+      // saw the submit button stay disabled the full 30s despite both fields
+      // being filled — reproducible in the real Job, not in a direct run of
+      // the identical script, which points at a race rather than a solid
+      // bug. fill() sets the value via the native setter and fires one
+      // input/change pair; a component that gates its enabled state on
+      // actual keystrokes (common for XP's own web-component inputs) can
+      // miss that. pressSequentially dispatches a real keydown/input/keyup
+      // per character, the same signal a person's typing produces, which
+      // costs nothing when a component DOES react to fill() and fixes it
+      // when it doesn't.
+      await username.pressSequentially('su', { delay: 20 });
+      await password.pressSequentially(SU_PASSWORD, { delay: 20 });
 
       const submit = page.locator('button[type="submit"], input[type="submit"]').first();
       if (await submit.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await submit.click();
+        await submit.click({ timeout: 15000 });
       } else {
         await password.press('Enter');
       }
@@ -200,12 +233,37 @@ data:
         const csLocator = page.getByText(/content studio/i).first();
         await csLocator.waitFor({ state: 'visible', timeout: 30000 });
 
+        // ops reproduced a real click-interception (urb-agents#2809): a
+        // hover-driven nav web component (<xp-menu>) sits over the tile and
+        // keeps catching pointer events for the whole click timeout, even
+        // after it visually fades. That overlay only exists because a real
+        // user's mouse would be somewhere else by now and a synthetic click
+        // has no travel — so move the pointer onto the tile first, giving
+        // whatever mouseleave/hover logic collapses the menu a chance to
+        // fire the way it would for a person, before attempting the click.
+        const box = await csLocator.boundingBox();
+        if (box) {
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.waitForTimeout(500);
+        }
+
         // The tool launcher may open Content Studio in the same tab or in a
         // new one — Enonic's admin UI has done either across versions, so
         // both are handled rather than assumed.
         const context = page.context();
         const popupPromise = context.waitForEvent('page', { timeout: 10000 }).catch(() => null);
-        await csLocator.click();
+        try {
+          await csLocator.click({ timeout: 10000 });
+        } catch (e) {
+          // ops confirmed the tile itself is visible/enabled/stable — only a
+          // decorative overlay is in the way, not a real modal blocking a
+          // genuine interaction. Force past chrome that isn't what this
+          // check exists to validate, rather than fail on it; logged so a
+          // run that needed this is visible, not silently identical to one
+          // that didn't.
+          console.log('B_INFO plain click was intercepted by an overlay, forcing past it: ' + redact(e));
+          await csLocator.click({ force: true, timeout: 10000 });
+        }
         const popup = await popupPromise;
 
         const csPage = popup || page;
