@@ -109,6 +109,31 @@
 #    wrongly treats as "same tab". Fixed by sizing the popup wait past the
 #    click flow's own worst case, and by checking which of {popup, page} is
 #    actually still open before using either.
+#
+# 6. ANOTHER SELF-INFLICTED REGRESSION, FOUND BY ops's NEXT RUN
+#
+#    Bug 3's fix (pressSequentially) regressed back to a disabled-button
+#    A_FAIL. Cause: that same commit also added an unjustified `{ timeout:
+#    15000 }` on the submit click, half of Playwright's own 30s default that
+#    every working round had actually relied on — and pressSequentially
+#    types slower than fill() by design, so it needed MORE margin, not less.
+#    Fixed by dropping the override.
+#
+# 7. STILL BLANK AFTER ALL OF THE ABOVE — A GENUINE SHADOW-DOM BLIND SPOT
+#
+#    With login and the click both finally solid, ops saw a reproducible,
+#    exact "0 chars" body on two separate fresh-pod runs (not a small or
+#    varying count, which argues against a load-timing near-miss). This
+#    admin UI uses real shadow-DOM custom elements (<xp-menu>, seen directly
+#    by ops) — `document.body.innerText` cannot see text rendered inside a
+#    shadow root at all, so a fully-loaded, fully-interactive Content Studio
+#    would read back as empty through that check regardless of timing. Fixed
+#    by walking shadow roots when collecting body text, plus a small settle
+#    margin after `networkidle` (which only means the network went quiet, not
+#    that client-side mounting finished) and richer diagnostics (element/
+#    shadow-root counts, HTML length, readyState) on a failure that still
+#    comes back blank, so a next occurrence explains itself instead of
+#    repeating the same bare "blank" result a third time.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -314,9 +339,29 @@ data:
           );
         }
         await csPage.waitForLoadState('networkidle', { timeout: 60000 });
+        // networkidle only means the NETWORK settled, not that a client-side
+        // app has finished mounting (ops saw a reproducible "0 chars" body,
+        // urb-agents#2809) — a short, cheap settle margin on top.
+        await csPage.waitForTimeout(2000);
 
         const csTitle = await csPage.title();
-        const csBody = await csPage.evaluate(() => (document.body ? document.body.innerText : ''));
+        // document.body.innerText does not see text rendered inside a shadow
+        // root — and this admin UI genuinely uses shadow-DOM custom elements
+        // (<xp-menu> is a real one, seen directly by ops). A consistent,
+        // exact "0 chars" rather than a small/varying count across ops's
+        // runs reads like exactly that blind spot, not a load-timing miss,
+        // so walk shadow roots too instead of guessing it's just slow.
+        const csBody = await csPage.evaluate(() => {
+          function deepText(node) {
+            if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
+            let text = '';
+            if (node.shadowRoot) text += deepText(node.shadowRoot);
+            const children = node.childNodes || [];
+            for (let i = 0; i < children.length; i++) text += deepText(children[i]);
+            return text;
+          }
+          return document.body ? deepText(document.body) : '';
+        });
 
         if (!/content studio/i.test(csTitle) && !/content studio/i.test(csBody)) {
           throw new Error(
@@ -329,7 +374,26 @@ data:
         // asset paths moving (confirmed NOT the case here by a separate curl
         // check, urb-agents#2799) rendering a blank Content Studio.
         if (csBody.trim().length < 20) {
-          throw new Error('Content Studio page rendered almost no text (' + csBody.length + ' chars) — looks blank, not interactive');
+          // Still blank even through shadow DOM and after the settle wait —
+          // gather enough to explain why on the next report instead of
+          // repeating the same unexplained "blank" result a third time.
+          const diag = await csPage.evaluate(() => {
+            const all = document.querySelectorAll('*');
+            let shadowRootCount = 0;
+            all.forEach((el) => { if (el.shadowRoot) shadowRootCount++; });
+            return {
+              elementCount: all.length,
+              shadowRootCount: shadowRootCount,
+              htmlLength: document.documentElement ? document.documentElement.outerHTML.length : 0,
+              readyState: document.readyState,
+              url: location.href,
+            };
+          }).catch((e) => ({ diagError: redact(e) }));
+          throw new Error(
+            'Content Studio page rendered almost no visible text (' + csBody.length +
+            ' chars, deep-text including shadow DOM) — looks blank, not interactive. diag=' +
+            JSON.stringify(diag)
+          );
         }
         console.log(
           'B_PASS Content Studio opened and rendered (title: ' + JSON.stringify(csTitle) +

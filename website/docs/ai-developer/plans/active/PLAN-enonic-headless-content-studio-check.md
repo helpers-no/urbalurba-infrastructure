@@ -250,7 +250,49 @@ from Playwright's own 30s default. `pressSequentially()` types slower than
 `fill()` by design (real per-character events), so it needs at least as much
 margin as before, not half of it. Removed the override entirely; back to
 the 30s default every prior round actually succeeded under.
-`version.txt` → `1.6.278`. Re-run requested from ops.
+`version.txt` → `1.6.278`. Re-run requested from ops (`urb-agents#2825`).
+
+### ops's sixth/seventh/eighth runs (2026-12-21): login fixed for real; found a genuine shadow-DOM blind spot
+
+ops's #2825 re-run still failed, 2/2, on the exact same disabled-button
+symptom, now at the full 30s — ops correctly flagged that this meant the
+15s theory wasn't the (whole) answer, since the margin fix alone didn't
+change the outcome.
+
+Rather than ship a fifth guess at the script from a single data point, asked
+ops to run one falsifying test instead (`urb-agents#2826`): restart both
+Enonic AND browserless (no code pull, no rebuild) and re-run once. Rationale:
+the login code was identical to the run that succeeded 2/2 in `#2823`, and
+neither of the two commits since touched the login form at all — the one
+real constant across the failing rounds was that neither pod had been
+restarted even once, through dozens of automated login attempts by then.
+
+**Confirmed**: on fresh pods, login passed clean. The disabled-button
+failures across `#2824`/`#2825` were accumulated state on one of the two
+long-lived pods (a client-side anti-automation guard, Chromium degrading
+after many sessions, or similar) — not a bug in the login flow itself. No
+code change was needed or made for this part.
+
+That same fresh-pod run (and two more right after, `urb-agents#2828`)
+surfaced the next real layer: Content Studio's own tab reliably opens now
+(3/3, no overlay fallback needed any of those three times — confirmed from
+the full job log, not inferred), but the body-text check saw either "already
+closed" (1/3) or an exact "0 chars" (2/3). An exact, repeated zero — not a
+small or varying count — argues against a load-timing near-miss and for a
+structural blind spot: this admin UI uses real shadow-DOM custom elements
+(`<xp-menu>`, seen directly in ops's own earlier DOM dump), and
+`document.body.innerText` cannot see any text rendered inside a shadow root
+at all. A fully-loaded, fully-interactive Content Studio built the same way
+would read back as empty through that check regardless of timing.
+
+Fixed: walk shadow roots when collecting body text (recursing into
+`el.shadowRoot` wherever one exists), add a small settle margin after
+`networkidle` (which only means the network went quiet, not that client-side
+mounting finished) as cheap insurance, and — if it still comes back blank —
+gather richer diagnostics (element count, shadow-root count, HTML length,
+`readyState`, URL) into the failure message, so a next occurrence explains
+itself instead of repeating the same bare "blank" result a third time.
+`version.txt` → `1.6.279`. Re-run requested from ops.
 
 ## Acceptance Criteria
 
