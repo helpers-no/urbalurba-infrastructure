@@ -72,20 +72,25 @@ spec:
       serviceAccountName: enonic-xp
       containers:
         - name: enonic-xp
-          image: enonic/xp:7.16.2-ubuntu
+          image: enonic/xp:8.1.4-ubuntu
           imagePullPolicy: IfNotPresent
           # Override entrypoint to inject su password into system.properties before XP starts.
           # xp.suPassword overrides the su user's password at runtime (Enonic ignores XP_SU_PASSWORD env var).
+          # 🔴 XP 8 only accepts a hash here ({sha256}/{sha512}) — plaintext and md5/sha1, all
+          # valid on XP 7 (what this ran on before urb-agents#2798), are rejected on XP 8. Hash
+          # it ourselves so ENONIC_ADMIN_PASSWORD keeps carrying the plain password everywhere
+          # else (the secret, the docs, the test playbook's -u su:<password> curls).
           command: ["/bin/bash", "-c"]
           args:
             - |
               CONFIG_DIR="/enonic-xp/home/config"
               PROPS_FILE="$CONFIG_DIR/system.properties"
               mkdir -p "$CONFIG_DIR"
+              XP_SU_HASH="{sha512}$(printf '%s' "${XP_SU_PASSWORD}" | sha512sum | cut -d' ' -f1)"
               if [ -f "$PROPS_FILE" ] && grep -q "xp.suPassword" "$PROPS_FILE"; then
-                sed -i "s|^xp.suPassword.*|xp.suPassword = ${XP_SU_PASSWORD}|" "$PROPS_FILE"
+                sed -i "s|^xp.suPassword.*|xp.suPassword = ${XP_SU_HASH}|" "$PROPS_FILE"
               else
-                echo "xp.suPassword = ${XP_SU_PASSWORD}" >> "$PROPS_FILE"
+                echo "xp.suPassword = ${XP_SU_HASH}" >> "$PROPS_FILE"
               fi
               exec /usr/local/bin/docker-entrypoint.sh server.sh
           ports:

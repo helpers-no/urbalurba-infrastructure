@@ -35,7 +35,7 @@
         msg: |
           Setting up Enonic XP CMS
           Namespace: {{ enonic_namespace }}
-          Image: enonic/xp:7.16.2-ubuntu
+          Image: enonic/xp:8.1.4-ubuntu
           Pattern: StatefulSet (direct manifests, no Helm)
           Storage: Embedded (no external database dependencies)
 
