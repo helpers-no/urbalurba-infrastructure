@@ -209,7 +209,14 @@ data:
 
       const submit = page.locator('button[type="submit"], input[type="submit"]').first();
       if (await submit.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await submit.click({ timeout: 15000 });
+        // No explicit timeout here — Playwright's own default (30s) is what
+        // every prior round actually succeeded under. A tighter 15s,
+        // introduced incidentally alongside pressSequentially() above with
+        // no real reason to shrink it, reproducibly starved the button's own
+        // validation of margin it had relied on (ops's 5th run,
+        // urb-agents#2809) — pressSequentially types slower than fill() by
+        // design, so it needs AT LEAST as much headroom as before, not less.
+        await submit.click();
       } else {
         await password.press('Enter');
       }

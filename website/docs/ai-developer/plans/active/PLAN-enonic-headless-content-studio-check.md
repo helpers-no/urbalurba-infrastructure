@@ -230,7 +230,27 @@ tool's tab — exactly the case a wrongly-missed popup treats as "same tab".
 Fixed: sized the popup wait (40s) comfortably past the click flow's own
 worst case, and added an explicit check for which of {popup, page} is
 actually still open before using either, with a clear diagnostic error if
-somehow neither is. `version.txt` → `1.6.277`. Re-run requested from ops.
+somehow neither is. `version.txt` → `1.6.277`. Re-run requested from ops
+(`urb-agents#2824`).
+
+### ops's fifth run (2026-12-21): a regression from MY OWN previous fix, fixed
+
+The popup-timing fix was never reached — the login-button race from
+`#2821`/`#2823` came back, 2/2, identical symptom both times: the submit
+button stayed `disabled` the full timeout despite both fields filled. ops
+spotted the actual cause directly from the log: the click's own timeout read
+**15000ms**, not the 30000ms every earlier round's login failures showed —
+and correctly flagged that as the one concrete difference worth checking,
+rather than guessing blind.
+
+Confirmed: that 15s was an arbitrary, unjustified tightening I introduced in
+the SAME commit that added `pressSequentially()` (the #2821 fix) — `{
+timeout: 15000 }` on the submit click, with no reason given for shrinking it
+from Playwright's own 30s default. `pressSequentially()` types slower than
+`fill()` by design (real per-character events), so it needs at least as much
+margin as before, not half of it. Removed the override entirely; back to
+the 30s default every prior round actually succeeded under.
+`version.txt` → `1.6.278`. Re-run requested from ops.
 
 ## Acceptance Criteria
 
