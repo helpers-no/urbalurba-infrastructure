@@ -129,7 +129,42 @@ ops confirmed the cluster side directly with curl before reporting:
    only.
 
 Both fixes landed on the same branch/PR #686 (`version.txt` → `1.6.274`).
-Re-run requested from ops via `urb-agents#2813`.
+Re-run requested from ops via `urb-agents#2820`.
+
+### ops's second run (2026-12-21): login fix confirmed, B_FAIL persists — root cause found
+
+ops rebuilt and re-ran. Bug 1 (login) is confirmed fixed: `A_PASS admin console
+loaded and authenticated under a real browser`, with a real navigation after
+form submit in the call log — genuinely logged in this time, not just a title
+match. Bug 2 (the connection-refused race) didn't recur in a single re-run,
+inconclusive on whether the retry fired or the race just didn't hit.
+
+`B_FAIL` (Content Studio not found within 30s) still happened. ops dug in
+independently (grepped the pod's filesystem for "studio", tried a guessed
+`POST /admin/rest/auth/login`) without resolving it, and handed it back.
+
+Root cause, found by research (not guessing against the live cluster):
+**Content Studio is not bundled in the `enonic/xp` image at all.** It is a
+separate application (`github.com/enonic/app-contentstudio`) that has to be
+dropped into `$XP_HOME/deploy` for XP to install it — confirmed via Enonic's
+own docs ("installing Content Studio from the Applications tool extends the
+menu with a new tool") and the app's own README (install by copying the built
+jar to `$XP_HOME/deploy`, or via the Market from inside the admin UI). UIS's
+`085-enonic-statefulset.yaml` never did either, on any version — this was
+true on the 7.16.2 pin before `#2798` too, it just went unnoticed because
+`085-test-enonic.yml`'s curl checks only look for the words "Enonic XP" in
+the response, which a bare install without Content Studio also satisfies.
+**B_FAIL was the check correctly catching a real, pre-existing gap — not a
+bug in the check.**
+
+Fixed in `085-enonic-statefulset.yaml`: an `install-content-studio`
+initContainer downloads the pinned Content Studio jar (`6.1.2`, the current
+stable release, targets XP 8) from `repo.enonic.com` (Enonic's own public
+artifact repo — confirmed as a real, stable, versioned URL before using it)
+into `$XP_HOME/deploy`, idempotently (skips if already present — the PVC
+persists it across restarts). Docs updated
+(`website/docs/services/integration/enonic.md`), `version.txt` → `1.6.275`.
+Re-run requested from ops.
 
 ## Acceptance Criteria
 

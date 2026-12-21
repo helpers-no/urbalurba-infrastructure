@@ -70,6 +70,44 @@ spec:
         app: enonic-xp
     spec:
       serviceAccountName: enonic-xp
+      # Content Studio is NOT bundled in the enonic/xp image — it is a separate
+      # application (github.com/enonic/app-contentstudio) that has to be
+      # dropped into $XP_HOME/deploy for XP to auto-install it. UIS never did
+      # this on any version, including the 7.16.2 pin before urb-agents#2798 —
+      # the gap just went unnoticed because the old curl-only check
+      # (085-test-enonic.yml) only ever looked for the words "Enonic XP" in
+      # the response, which a bare install without Content Studio also
+      # satisfies. The new browser check (urb-agents#2809,
+      # 086-test-enonic-content-studio.yml) looks for Content Studio by name
+      # and correctly caught this as a real, pre-existing gap. $XP_HOME/deploy
+      # is on the same PVC as the rest of $XP_HOME (see the StatefulSet
+      # comment below), so this only downloads once — a restart finds the jar
+      # already there and skips it.
+      initContainers:
+        - name: install-content-studio
+          image: curlimages/curl:latest
+          env:
+            - name: CONTENT_STUDIO_VERSION
+              value: "6.1.2"
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              DEPLOY_DIR="/enonic-xp/home/deploy"
+              JAR="contentstudio-${CONTENT_STUDIO_VERSION}.jar"
+              mkdir -p "$DEPLOY_DIR"
+              if [ -f "$DEPLOY_DIR/$JAR" ]; then
+                echo "Content Studio ${CONTENT_STUDIO_VERSION} already present in $DEPLOY_DIR, skipping download"
+                exit 0
+              fi
+              echo "Downloading Content Studio ${CONTENT_STUDIO_VERSION} from repo.enonic.com..."
+              curl -fsSL -o "$DEPLOY_DIR/$JAR.tmp" \
+                "https://repo.enonic.com/public/com/enonic/app/contentstudio/${CONTENT_STUDIO_VERSION}/${JAR}"
+              mv "$DEPLOY_DIR/$JAR.tmp" "$DEPLOY_DIR/$JAR"
+              echo "Content Studio ${CONTENT_STUDIO_VERSION} installed to $DEPLOY_DIR"
+          volumeMounts:
+            - name: xp-home
+              mountPath: /enonic-xp/home
       containers:
         - name: enonic-xp
           image: enonic/xp:8.1.4-ubuntu
