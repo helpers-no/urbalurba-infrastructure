@@ -202,7 +202,35 @@ gaps, not more phantom gaps like Bug 1 — fixed:
    user's pointer would already have done), then falling back to a forced,
    logged click if an overlay still intercepts.
 
-`version.txt` → `1.6.276`. Re-run requested from ops.
+`version.txt` → `1.6.276`. Re-run requested from ops (`urb-agents#2823`).
+
+### ops's fourth run (2026-12-21): login + xp-menu fixes both confirmed; one more bug, self-inflicted, fixed
+
+Both prior fixes held: `A_PASS` clean both runs (login race gone), and the
+`<xp-menu>` click got through both runs (one clean, one needed the forced-
+click fallback — 16 retries, resolved). Real progress; past the tile click
+for the first time.
+
+New failure, reproducible 2/2 this time (ops correctly didn't dig further
+once two runs agreed — nothing to disambiguate): `B_FAIL
+page.waitForLoadState: Target page, context or browser has been closed`
+right after the click.
+
+Root cause was a bug in the previous round's own fix, not a new discovery
+about Enonic: the popup-detection wait (`context.waitForEvent('page', {
+timeout: 10000 })`) was unregistered as a fixed-duration race *before* the
+click, but the click flow it's supposed to span (plain attempt + the overlay
+fallback, both added last round) can itself take up to ~20s — so the popup
+promise could, and reproducibly did, time out and resolve `null` before the
+code ever got to check it, even though Enonic's admin tools are documented
+as always opening in their own tab. Falling back to the original page then
+failed, because that launcher page closes itself once it hands off to the
+tool's tab — exactly the case a wrongly-missed popup treats as "same tab".
+
+Fixed: sized the popup wait (40s) comfortably past the click flow's own
+worst case, and added an explicit check for which of {popup, page} is
+actually still open before using either, with a clear diagnostic error if
+somehow neither is. `version.txt` → `1.6.277`. Re-run requested from ops.
 
 ## Acceptance Criteria
 

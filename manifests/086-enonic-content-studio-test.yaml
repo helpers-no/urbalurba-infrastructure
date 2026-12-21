@@ -93,6 +93,22 @@
 #    then. Fixed by moving the mouse onto the tile first (giving whatever
 #    hover/mouseleave logic collapses the menu a chance to fire), then
 #    falling back to a forced click, logged, if an overlay still intercepts.
+#
+# 5. ANOTHER BUG THIS ROUND'S OWN FIX (4) INTRODUCED, FOUND BY ops's NEXT RUN
+#
+#    Once login and the click both worked, `waitForLoadState` started failing
+#    with "Target page, context or browser has been closed" — reproducibly,
+#    2/2. Cause: the popup-detection wait was a fixed 10s timeout that starts
+#    ticking BEFORE the click, but the click flow above (a plain attempt plus
+#    the overlay fallback) can itself take up to ~20s — so the popup promise
+#    could time out and resolve to null before we ever looked at it, even
+#    though Enonic's admin tools are documented as always opening in their
+#    own tab (so "no popup" should never really happen here). Falling back to
+#    the original page then failed, because that launcher page closes itself
+#    once it hands off to the tool's tab — the exact case a missed popup
+#    wrongly treats as "same tab". Fixed by sizing the popup wait past the
+#    click flow's own worst case, and by checking which of {popup, page} is
+#    actually still open before using either.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -248,10 +264,20 @@ data:
         }
 
         // The tool launcher may open Content Studio in the same tab or in a
-        // new one — Enonic's admin UI has done either across versions, so
-        // both are handled rather than assumed.
+        // new one — Enonic's admin tools are documented as each opening in
+        // its own browser tab, so a popup is the expected case, not a maybe.
+        // Bug (urb-agents#2809, ops's 4th run): this popup-wait used a fixed
+        // 10s timeout that started ticking BEFORE the click, while the click
+        // itself (plain attempt + the overlay fallback below) can take up to
+        // ~20s — so the popup promise could, and reproducibly did, time out
+        // and resolve null before we ever got to look at it, well before any
+        // popup was actually missing. Falling back to `page` then failed
+        // with "Target page... has been closed", because Enonic's launcher
+        // page closes itself once it has handed off to the tool's own tab —
+        // exactly the scenario "no popup" is NOT supposed to mean. Sized
+        // generously past the worst case of the click flow below instead.
         const context = page.context();
-        const popupPromise = context.waitForEvent('page', { timeout: 10000 }).catch(() => null);
+        const popupPromise = context.waitForEvent('page', { timeout: 40000 }).catch(() => null);
         try {
           await csLocator.click({ timeout: 10000 });
         } catch (e) {
@@ -266,7 +292,20 @@ data:
         }
         const popup = await popupPromise;
 
-        const csPage = popup || page;
+        // Prefer a real, still-open popup (the documented case); fall back
+        // to the original page only if it is itself still open — surfacing
+        // a clear diagnosis instead of a bare "closed" error if neither is.
+        let csPage = null;
+        if (popup && !popup.isClosed()) {
+          csPage = popup;
+        } else if (!page.isClosed()) {
+          csPage = page;
+        } else {
+          throw new Error(
+            'both the admin page and any popup it opened were already closed after the ' +
+            'Content Studio click (popup seen: ' + !!popup + ')'
+          );
+        }
         await csPage.waitForLoadState('networkidle', { timeout: 60000 });
 
         const csTitle = await csPage.title();
@@ -287,7 +326,7 @@ data:
         }
         console.log(
           'B_PASS Content Studio opened and rendered (title: ' + JSON.stringify(csTitle) +
-          ', ' + csBody.length + ' chars of body text, ' + (popup ? 'new tab' : 'same tab') + ')'
+          ', ' + csBody.length + ' chars of body text, ' + (csPage === popup ? 'new tab' : 'same tab') + ')'
         );
       } catch (e) {
         fail('B', e);
