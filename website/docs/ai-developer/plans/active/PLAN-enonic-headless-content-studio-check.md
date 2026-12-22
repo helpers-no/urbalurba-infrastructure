@@ -390,6 +390,59 @@ the "healthy pod, flaky connections" symptom this investigation uncovered).
 deployed, to confirm the preference actually keeps browserless off that node
 and the pass rate recovers.
 
+### The real root cause (2026-12-22): a host-kernel conntrack race, not the flaky node after all — retry mitigation shipped
+
+ops ran the falsifying test this needed: redeployed browserless with the new
+nodeAffinity, confirmed it landed on the *same* node as Enonic (not just off
+the flaky one), and ran another ~10x loop. The nodeAffinity worked exactly
+as designed — but the identical `ERR_CONNECTION_REFUSED` signature
+reproduced at the same ~20% rate anyway. That cleanly disproved the flaky
+node as the *dominant* cause; it was a real, reproducible contributor in one
+round, but not the root cause of this symptom.
+
+Rather than guess again, asked ops for one more controlled experiment
+(`urb-agents#2834`): from inside browserless, hit Enonic by its pod IP
+directly (bypassing the Service's ClusterIP/iptables DNAT) alongside the
+usual Service DNS name, across the same ~1150-sample loop, plus kube-proxy
+mode and conntrack counters. The result was unambiguous: **the pod-IP path
+scored 1158/1158 clean; the Service-DNS path scored 48 failures in the same
+window, in bursts**, while the node's conntrack `clash_resolve` counter
+climbed ~30/sec sustained on a single CPU core throughout (`insert_failed`
+stayed at 0 — not that specific kernel failure mode, but a real race
+resolving collisions on reused 5-tuples hitting the same DNAT target in
+quick succession, confirmed iptables mode not ipvs). That is a host-kernel
+networking characteristic of the Service path itself — triggered by exactly
+the kind of rapid-fire repeated connections a browser loading an admin SPA's
+many resources naturally makes — and it is **not fixable from a Kubernetes
+manifest or from anything in Enonic's own config.** Neither PR #685 nor
+PR #686 had a bug; the test was correctly reporting a real, bounded, and now
+well-understood infrastructure characteristic of the TEST cluster's network
+path.
+
+Given a confirmed transient failure mode (not an unknown), shipped the
+standard answer instead of continuing to diagnose: the whole check (both
+checks A and B, from a fresh browser context) now retries up to 3 attempts
+total, but only when the failure text matches signatures this investigation
+specifically confirmed or strongly correlated with the same race
+(`ERR_CONNECTION_REFUSED` itself; "already closed"/"has been closed", what a
+popup or page looks like when the connection serving it drops mid-flight;
+"Execution context was destroyed", the same thing mid-navigation). A genuine
+content/rendering failure — Content Studio actually blank, admin console not
+rendering Enonic content — is deliberately NOT in that list and still fails
+on the first attempt, so this retries a known transient infra hiccup without
+blanket-retrying everything. Verified the retry/no-retry decision against 7
+scenarios (pass, each retryable signature individually, exhausting all 3
+attempts, and both non-retryable content-failure cases) in a standalone
+harness before shipping — a first draft of the retryable regex missed
+Playwright's own literal "has been closed" phrasing (only matched "already
+closed"), caught by that test before it reached ops.
+
+`version.txt` → `1.6.282`. Kept the nodeAffinity mitigation from the prior
+round (harmless either way, no reason to prefer a node with a known bad
+history even though it's not the dominant cause here). Asked ops for one
+more ~10x loop to confirm the retry actually recovers the pass rate close to
+what co-located-but-non-retrying runs could not reach.
+
 ## Acceptance Criteria
 
 - [ ] The check is implemented, automated, and part of the Enonic test suite

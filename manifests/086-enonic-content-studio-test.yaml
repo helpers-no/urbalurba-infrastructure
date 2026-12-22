@@ -151,6 +151,45 @@
 #    typed lengths (never the password value itself) in the failure, so
 #    whatever is really gating that button has a chance to show itself
 #    directly instead of needing another round of blind hypotheses.
+#
+# 9. ROOT CAUSE OF THE WHOLE REMAINING ~20% FAILURE RATE: NOT ENONIC, NOT THIS
+#    SCRIPT — A HOST-KERNEL CONNTRACK RACE ON THE SERVICE'S iptables DNAT PATH
+#
+#    The diagnostics from bug 8 (urb-agents#2830) gave ops something concrete
+#    to chase instead of another guess: every failure traced back to
+#    ERR_CONNECTION_REFUSED against ENONIC_HOST specifically. A string of
+#    controlled experiments (urb-agents#2831/#2832/#2833/#2834) ruled out, in
+#    order: Enonic itself (CPU/memory/restarts/probe latency all clean
+#    through the exact failure windows), a cluster node with a known flaky
+#    history (fixed via a nodeAffinity preference on the browserless
+#    Deployment, kept as harmless defense-in-depth, but co-locating
+#    browserless with Enonic on a healthy node reproduced the identical
+#    failure rate — so that wasn't the dominant cause either), and finally
+#    isolated it cleanly: hitting Enonic's pod IP directly (bypassing the
+#    Service's ClusterIP/iptables DNAT) scored 1158/1158 clean, while the
+#    Service DNS name scored 48 failures in the same 1158-sample window, in
+#    bursts — and the node's conntrack `clash_resolve` counter climbed ~30/sec
+#    sustained on one core throughout. That is a real kernel-level race
+#    (iptables mode, confirmed, not ipvs) on repeated rapid connections to the
+#    same Service:port from the same client pod — exactly what a browser
+#    loading an admin SPA's many resources in quick succession does, and
+#    exactly what is NOT fixable from a Kubernetes manifest or from Enonic's
+#    own config. Nothing here is a bug in Content Studio, the 8.1.4 upgrade,
+#    or this test.
+#
+#    Given a confirmed, bounded, purely transient host-network failure mode —
+#    not an unknown — the standard answer is to retry the affected step, not
+#    to keep chasing it as if it were a correctness bug. The whole check (both
+#    A and B, from a fresh browser context) now retries up to 3 attempts
+#    total, but ONLY when the failure text matches signatures this
+#    investigation actually confirmed or strongly correlated with the same
+#    conntrack race (ERR_CONNECTION_REFUSED itself; "already closed"/"has
+#    been closed", which is what a popup/page looks like when the connection
+#    serving it drops mid-flight; "Execution context was destroyed", the same
+#    thing mid-navigation). A genuine content/rendering problem — Content Studio
+#    actually blank, admin console not rendering Enonic content at all — is
+#    NOT in that list and still fails on the first attempt: this retries a
+#    known transient infra hiccup, it does not blanket-retry everything.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -194,8 +233,17 @@ data:
       return s;
     };
 
+    // Populated per attempt by fail() below, inspected after each attempt to
+    // decide whether a known-transient signature (see header comment, bug 9)
+    // justifies a retry rather than reporting failure outright.
+    let attemptErrors = [];
+    const RETRYABLE_SIGNATURE = /ERR_CONNECTION_REFUSED|already closed|has been closed|Execution context was destroyed/i;
+    const MAX_ATTEMPTS = 3;
+
     const fail = (label, err) => {
-      console.log(label + '_FAIL ' + redact(err));
+      const msg = redact(err);
+      console.log(label + '_FAIL ' + msg);
+      attemptErrors.push(msg);
       process.exitCode = 1;
     };
 
@@ -463,26 +511,48 @@ data:
       if (!TOKEN)       { console.log('SETUP_FAIL BROWSERLESS_TOKEN is empty'); console.log('RESULT: FAIL'); process.exit(1); }
       if (!SU_PASSWORD) { console.log('SETUP_FAIL SU_PASSWORD is empty');       console.log('RESULT: FAIL'); process.exit(1); }
 
-      let browser;
-      try {
-        const { chromium } = require('playwright-core');
-        browser = await chromium.connect(PW_WS, { timeout: 60000 });
-        const context = await browser.newContext({
-          httpCredentials: { username: 'su', password: SU_PASSWORD },
-        });
+      // Up to MAX_ATTEMPTS full, fresh-context attempts — see header comment,
+      // bug 9. Each attempt starts clean (process.exitCode and attemptErrors
+      // reset) so a later successful attempt reports a plain pass, with the
+      // earlier transient failure(s) visible only as RETRY log lines, not as
+      // a false FAIL in the final result.
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        process.exitCode = 0;
+        attemptErrors = [];
+        let browser;
         try {
-          const page = await checkAdminConsole(context);
-          await checkContentStudio(page);
+          const { chromium } = require('playwright-core');
+          browser = await chromium.connect(PW_WS, { timeout: 60000 });
+          const context = await browser.newContext({
+            httpCredentials: { username: 'su', password: SU_PASSWORD },
+          });
+          try {
+            const page = await checkAdminConsole(context);
+            await checkContentStudio(page);
+          } finally {
+            try { await context.close(); } catch (_) {}
+          }
+        } catch (e) {
+          // Belt and braces, same as 401-browserless-session-test.yaml: no
+          // path may exit without a RESULT line, because the playbook's
+          // verdict is parsed from it.
+          fail('UNEXPECTED', e);
         } finally {
-          try { await context.close(); } catch (_) {}
+          if (browser) { try { await browser.close(); } catch (_) {} }
         }
-      } catch (e) {
-        // Belt and braces, same as 401-browserless-session-test.yaml: no path
-        // may exit without a RESULT line, because the playbook's verdict is
-        // parsed from it.
-        fail('UNEXPECTED', e);
-      } finally {
-        if (browser) { try { await browser.close(); } catch (_) {} }
+
+        if (!process.exitCode) break;
+
+        const retryable = attemptErrors.some((m) => RETRYABLE_SIGNATURE.test(m));
+        if (retryable && attempt < MAX_ATTEMPTS) {
+          console.log(
+            'RETRY attempt ' + attempt + '/' + MAX_ATTEMPTS +
+            ' failed with a known-transient signature (urb-agents#2809 bug 9), retrying: ' +
+            attemptErrors.join(' | ')
+          );
+          continue;
+        }
+        break;
       }
 
       console.log(process.exitCode ? 'RESULT: FAIL' : 'RESULT: ALL_PASS');
