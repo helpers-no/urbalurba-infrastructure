@@ -69,10 +69,26 @@ spec:
                   name: urbalurba-secrets
                   key: BROWSERLESS_TOKEN
             # A browser that never exits leaks memory across sessions; a browser
-            # that exits too eagerly kills long page loads. 60s is the upstream
-            # default and has held on the reference installation.
+            # that exits too eagerly kills long page loads. 60s was the upstream
+            # default and held fine until the Content Studio E2E check
+            # (urb-agents#2809, 086-enonic-content-studio-test.yaml) came along:
+            # that check's own sequential wait budget for one attempt (connect +
+            # goto + login + admin-console networkidle + CS-tile wait + the
+            # overlay-click retry + popup wait + CS networkidle) sums to several
+            # minutes in the realistic case, not just the pathological one. This
+            # TIMEOUT is the server-side hard cap on a whole session regardless
+            # of what the client is still waiting on — ops confirmed it (#2852):
+            # once the check's connectivity layer stopped failing fast (which
+            # used to "accidentally" reset this clock via a retry's fresh
+            # connect), every attempt instead ran long enough to hit this exact
+            # cap mid-wait, every time, logged as "Target page, context or
+            # browser has been closed" with no connectivity error anywhere.
+            # Raised to give this check real headroom; still a hard cap, not a
+            # soft hint — a genuinely hung session now occupies a CONCURRENT
+            # slot for up to 3 minutes instead of 1 before being force-closed,
+            # an acceptable cost on this bounded (CONCURRENT=3) pool.
             - name: TIMEOUT
-              value: "60000"
+              value: "180000"
             # Bounded queue rather than unbounded: a burst of checks should wait,
             # not exhaust the node. CONCURRENT is deliberately low for the laptop
             # profile — each concurrent session is a real Chromium process.

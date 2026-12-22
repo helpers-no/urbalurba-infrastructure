@@ -230,6 +230,32 @@
 #    above stays in place as defense-in-depth for other, unrelated transient
 #    blips (e.g. a pod restart mid-test) — it's just no longer the thing
 #    carrying the weight of this specific root cause.
+#
+#    ops hit one more wrinkle shipping that (urb-agents#2848): the headless
+#    Service only existed in git until a task was added to actually apply it
+#    (fixed, see ansible/playbooks/086-test-enonic-content-studio.yml task
+#    "0.11"). Once that landed, ops ran it for real (urb-agents#2852): check
+#    A (admin login) now passes every single run, no connectivity error
+#    anywhere — the headless Service genuinely does route around the
+#    conntrack race. But check B (this Content Studio render) then failed
+#    EVERY run, 9/9, consistently at `csPage.waitForLoadState` with "Target
+#    page, context or browser has been closed" — a different, 100%-
+#    consistent symptom, not the old intermittent one.
+#
+#    Root cause: browserless's own server-side `TIMEOUT` env var
+#    (manifests/400-browserless-deployment.yaml), a hard cap on a whole
+#    session's lifetime regardless of what the client is still doing, was
+#    60s — comfortably smaller than this check's own realistic sequential
+#    wait budget for ONE attempt (connect + goto + login + admin-console
+#    load + the overlay-click retry + popup wait + Content Studio's own
+#    load wait). That cap was always too low for this specific check; it
+#    was masked before because a fast ERR_CONNECTION_REFUSED on attempt 1
+#    (the conntrack race) triggered a retry that opened a brand-new session
+#    with its own fresh 60s clock — effectively "accidentally" resetting the
+#    budget just often enough to pass sometimes. With the connectivity layer
+#    fixed, nothing fails fast anymore, so every attempt instead ran the
+#    full slow path and hit the same 60s wall every time. Raised to 180s —
+#    see that file's own comment for the reasoning.
 ---
 apiVersion: v1
 kind: ConfigMap

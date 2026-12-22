@@ -96,7 +96,16 @@ Requests without a token get `401`. This is the entire access control — see
 ## Capacity
 
 Defaults are sized for a laptop: **3 concurrent sessions**, **10 queued**, and a
-**60 s** timeout per session. A fourth caller waits; the eleventh is rejected.
+**180 s** timeout per session. A fourth caller waits; the eleventh is rejected.
+
+The timeout is a hard server-side cap on a session's whole lifetime, not a
+per-step timeout — it fires regardless of what the client is still waiting on.
+Raised from the upstream 60s default for the Content Studio E2E check
+(`urb-agents#2809`), whose own sequential wait budget for one attempt
+(connect + navigate + login + admin-console load + a click retry + a popup
+wait + Content Studio's own load wait) can genuinely run past a minute without
+anything being wrong — see Troubleshooting below for the symptom this produces
+when it's too low.
 
 Sessions are capped because each one is a real Chromium process with its own
 memory. Raising `CONCURRENT` on a machine that cannot feed it produces OOMKills
@@ -217,6 +226,19 @@ kubectl describe node <that node>
 The deployment carries a soft `nodeAffinity` preference (see below) away from
 one node with a known recurring history of this; a different, still-unhealthy
 node can still produce the same symptom.
+
+**A session closes mid-task with no connectivity error anywhere.** If the
+client sees `Target page, context or browser has been closed` (or similar)
+well into a multi-step flow, with every earlier step having succeeded
+cleanly, check whether the session's total age is approaching the `TIMEOUT`
+env var — it is a hard cap on the whole session regardless of what the client
+is doing, not a per-request timeout. A long, multi-page-load flow (login, then
+a click that opens a tool in a new tab, then that tool's own load) adds up
+faster than any single step's own timeout suggests. Seen for real on the
+Content Studio E2E check (`urb-agents#2809`/`#2852`): the default 60s was
+comfortably exceeded by one legitimate attempt once an earlier, unrelated
+connectivity bug stopped masking it by failing fast and resetting the clock
+via a retry's fresh connection.
 
 ## Scheduling
 

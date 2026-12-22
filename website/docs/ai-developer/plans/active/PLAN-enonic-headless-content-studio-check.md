@@ -517,6 +517,36 @@ exists in two places by necessity — keep them identical if either changes.
 `version.txt` → `1.6.286`. Asked ops for the ~10x loop once more, now that
 the Service actually exists to be resolved.
 
+### The headless Service DID work — it unmasked a different, pre-existing bug (2026-12-22): browserless's own session timeout was too low for this check
+
+ops ran it (`urb-agents#2852`): check A (admin login) passed every single
+run, 9/9, no connectivity error anywhere — `enonic-xp-direct` genuinely
+routes around the conntrack race. But check B then failed every run, 9/9,
+always at `csPage.waitForLoadState` with "Target page, context or browser
+has been closed" — a different, 100%-consistent symptom, not the old
+intermittent connection-refused one.
+
+Root cause: browserless's own server-side `TIMEOUT` env var
+(`manifests/400-browserless-deployment.yaml`) is a hard cap on a whole
+session's lifetime, independent of what the client is doing — it was 60s,
+and this check's own realistic sequential wait budget for one attempt
+(connect + goto + login + admin-console load + the overlay-click retry +
+popup wait + Content Studio's own load wait) can genuinely run past that.
+This was always too low for this check; it was masked the whole time
+because a fast `ERR_CONNECTION_REFUSED` on attempt 1 (the conntrack race)
+used to trigger a retry that opened a brand-new session with its own fresh
+60s clock, "accidentally" resetting the budget just often enough to pass
+sometimes. With connectivity fixed, nothing fails fast anymore, so every
+attempt ran the full slow path and hit the same wall every time.
+
+Raised browserless's `TIMEOUT` from 60000 to 180000 (manifests/400-browserless-deployment.yaml),
+documented in both that file and `website/docs/services/automation/browserless.md`
+(Capacity + a new Troubleshooting entry for this exact symptom, since it
+affects every browserless client, not just this check). `version.txt` →
+`1.6.287`. Asked ops for the ~10x loop once more — this is the first round
+where, if it still fails, the symptom itself should look different again
+(telling us 180s still isn't enough) rather than repeating.
+
 ## Acceptance Criteria
 
 - [ ] The check is implemented, automated, and part of the Enonic test suite
