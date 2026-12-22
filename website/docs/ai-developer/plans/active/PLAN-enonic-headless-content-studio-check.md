@@ -496,6 +496,27 @@ specific root cause depends on. `version.txt` → `1.6.285`. Asked ops for
 one more ~10x loop to confirm the failure mode is actually gone, not just
 less frequent.
 
+### The headless Service only existed in git (2026-12-22): added a task to actually apply it
+
+ops pulled `62feb717` and hit a 100% failure, not the intermittent one:
+`ERR_NAME_NOT_RESOLVED` on `enonic-xp-direct` every single run
+(`urb-agents#2848`). Checked directly and found `enonic-xp-direct` didn't
+exist on the cluster at all — the playbook points `ENONIC_HOST` at it but
+never applies `manifests/085-enonic-statefulset.yaml`, so the new Service
+lived only in git until some future `./uis deploy enonic` happened to pick
+it up. A real packaging gap in the previous commit, caught before it wasted
+the rest of that run's budget.
+
+Added task "0.11" to `086-test-enonic-content-studio.yml`: ensures
+`enonic-xp-direct` directly (inline `definition:`, same pattern already
+used there for the Job's Secret), scoped to only that one Service rather
+than reapplying the whole StatefulSet file and risking an unintended
+rolling restart of the only Enonic pod right before the test runs. Left a
+cross-reference comment in both files since the Service's definition now
+exists in two places by necessity — keep them identical if either changes.
+`version.txt` → `1.6.286`. Asked ops for the ~10x loop once more, now that
+the Service actually exists to be resolved.
+
 ## Acceptance Criteria
 
 - [ ] The check is implemented, automated, and part of the Enonic test suite

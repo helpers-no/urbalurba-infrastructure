@@ -241,6 +241,12 @@ spec:
 # the race instead of waiting it out. Used by the Content Studio E2E check
 # only; the regular "enonic-xp" ClusterIP Service above is unchanged for
 # every other client (ingress included).
+#
+# NOTE: ansible/playbooks/086-test-enonic-content-studio.yml also ensures
+# this exact Service directly (task "0.11") rather than relying on a prior
+# `./uis deploy enonic` to have applied this file -- ops hit that gap for
+# real on urb-agents#2848 (NXDOMAIN, nothing had created it yet). Keep that
+# task's definition identical to this one if either changes.
 apiVersion: v1
 kind: Service
 metadata:

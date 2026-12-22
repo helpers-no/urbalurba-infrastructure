@@ -157,6 +157,41 @@
             BROWSERLESS_TOKEN: "{{ _browserless_token }}"
       no_log: true
 
+    - name: "0.11 Ensure the enonic-xp-direct headless Service exists"
+      # Added for this check only (urb-agents#2809 bug 9) to bypass a
+      # host-kernel conntrack race on the regular enonic-xp ClusterIP
+      # Service -- see manifests/085-enonic-statefulset.yaml for the full
+      # reasoning and this Service's canonical definition, which this MUST
+      # match. `./uis deploy enonic` applies 085 in full and creates this
+      # too, but this playbook must not assume a prior deploy already
+      # picked up this specific manifest change (ops hit exactly that gap
+      # on urb-agents#2848: NXDOMAIN because nothing had applied it yet) --
+      # so ensure it directly here, scoped to only this one Service.
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+        definition:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: enonic-xp-direct
+            namespace: "{{ enonic_ns }}"
+            labels: { app: enonic-xp, component: test-direct-access }
+          spec:
+            clusterIP: None
+            ports:
+              - name: http
+                port: 8080
+                targetPort: 8080
+                protocol: TCP
+              - name: management
+                port: 4848
+                targetPort: 4848
+                protocol: TCP
+            selector:
+              app: enonic-xp
+
     - name: "1. Install the Content Studio test script"
       kubernetes.core.k8s:
         state: present
