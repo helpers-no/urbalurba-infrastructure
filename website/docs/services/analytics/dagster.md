@@ -15,7 +15,7 @@ The platform's data-asset orchestrator: scheduling, lineage, freshness and dbt-n
 | **Verify** | `./uis verify dagster` |
 | **Depends on** | PostgreSQL |
 | **Required by** | None — applications register themselves as tenants |
-| **Helm chart** | `dagster/dagster` **pinned to `1.13.25`** |
+| **Helm chart** | `dagster/dagster` **pinned to `1.13.35`** |
 | **Default namespace** | `dagster` |
 | **UI** | `http://dagster.localhost` — internal only, no authentication |
 
@@ -627,7 +627,7 @@ against the same tag.
 :::
 
 Not the only concurrency mechanism Dagster ships, and not an accident that this
-file uses it: 1.13.25 also has `concurrency.pools` (global op/asset concurrency),
+file uses it: 1.13.35 also has `concurrency.pools` (global op/asset concurrency),
 current and not deprecated, but a different axis — a pool slot is consumed by code
 declaring `pool="name"` on an op or asset, not by a run-level tag. Adopting it
 would mean changing a tenant's job code, not this platform's config, so it isn't a
@@ -826,3 +826,22 @@ tag that does not exist. Helm waits out its full `--timeout 900s` before giving
 up. The deploy now pre-flights each declared image against the registry and warns
 in seconds — check the top of the output for a `⚠️ registry returned 404` line
 before waiting.
+
+**A fresh install fails immediately with `external schema $ref resolution is not
+supported`.** Not this platform's config — a Helm version check. Helm 3.22.2 (and
+4.3.3) deliberately stopped resolving `http(s)`/`file` `$ref`s inside a chart's
+`values.schema.json` during validation, for security reasons; there is no flag to
+opt back in. Old Dagster chart releases (≤1.13.34) referenced Kubernetes field
+definitions via exactly such an external `$ref`, so they fail outright on a fresh
+`helm upgrade --install` under a current Helm, every time, regardless of this
+repo's own values (`urb-agents#2874`). Upstream fixed this by inlining those
+definitions locally (chart `1.13.35`, 2026-12-18) — the chart version pinned
+above is already past that fix. If this ever resurfaces, confirm
+`values.schema.json` in the pinned chart has no `"$ref": "http...`. Helm does
+have a `--skip-schema-validation` flag for exactly this check — Terje's call
+was not to reach for it live on production, since it bypasses the check
+rather than fixing the chart, so the real fix is always pinning a chart
+version whose schema has no external `$ref` left. (`--disable-openapi-validation`
+is a different, unrelated flag — it skips validating rendered manifests
+against the Kubernetes API's own OpenAPI schema, not this values-schema
+check.)
