@@ -441,7 +441,30 @@ closed"), caught by that test before it reached ops.
 round (harmless either way, no reason to prefer a node with a known bad
 history even though it's not the dominant cause here). Asked ops for one
 more ~10x loop to confirm the retry actually recovers the pass rate close to
-what co-located-but-non-retrying runs could not reach.
+what co-located-but-non-retrying runs could not reach. A small follow-up
+commit (`1.6.283`, comment-only) reconciled the Job's pre-existing
+`backoffLimit: 0` note with the new script-internal retry, so the two
+wouldn't read as contradicting each other to a future reader.
+
+### The retry fired correctly but didn't help (2026-12-22): added backoff between attempts
+
+ops ran the real test (`urb-agents#2840`): the retry logic worked exactly
+as designed — all 30 attempts across 10 runs matched one of the three known
+signatures, zero false positives, zero genuine content-failure signatures
+ever seen. But the pass rate stayed at 0/10. The reason was visible in the
+job logs themselves: all 3 attempts in every run happened back-to-back, in
+"seconds to low minutes," while `urb-agents#2834`'s own conntrack sampling
+had already shown these failures cluster densely within roughly one-minute
+windows rather than as flat background noise. Three retries with no gap
+between them can land entirely inside one such window and fail the same
+way three times — which is exactly what happened in all 10 runs.
+
+Added a fixed 45-second `RETRY_BACKOFF_MS` pause between attempts, sized to
+roughly the window width `#2834`'s binned data actually showed, rather than
+an arbitrary guess. `version.txt` → `1.6.284`. Asked ops for one more ~10x
+loop to see whether spacing the attempts out actually moves the pass rate,
+or whether this needs more tuning (longer backoff, more attempts) before
+it's worth treating as resolved.
 
 ## Acceptance Criteria
 

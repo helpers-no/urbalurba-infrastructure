@@ -190,6 +190,20 @@
 #    actually blank, admin console not rendering Enonic content at all — is
 #    NOT in that list and still fails on the first attempt: this retries a
 #    known transient infra hiccup, it does not blanket-retry everything.
+#
+#    ops then ran it for real (urb-agents#2840): the retry fired correctly on
+#    all 30 attempts across 10 runs, matching one of the three signatures
+#    every single time with zero false positives — but the pass rate didn't
+#    move, 0/10. Cause: 3 retries with no gap between them land back-to-back
+#    in "seconds to low minutes", while the conntrack sampling from the root-
+#    cause round (urb-agents#2834) showed these failures cluster densely
+#    within roughly one-minute windows, not as flat background noise. A tight
+#    retry loop can land entirely inside one such window and fail the same
+#    way three times. Added a fixed `RETRY_BACKOFF_MS` (45s) pause between
+#    attempts, sized to roughly that window width, so a retry has a real shot
+#    at landing in a different one instead of the same one — not a timing
+#    guess from nowhere, a number chosen from the one piece of evidence that
+#    actually describes the failure's shape over time.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -239,6 +253,17 @@ data:
     let attemptErrors = [];
     const RETRYABLE_SIGNATURE = /ERR_CONNECTION_REFUSED|already closed|has been closed|Execution context was destroyed/i;
     const MAX_ATTEMPTS = 3;
+    // ops's real-world test of this retry (urb-agents#2809, urb-agents#2840): the
+    // signature matching and retry both fired correctly on every one of 30
+    // attempts across 10 runs, but the pass rate didn't move, because all 3
+    // attempts land back-to-back in "seconds to low minutes" — and #2834's own
+    // conntrack sampling showed these failures cluster densely within ~1-minute
+    // windows (7-of-N, 7-of-N, 6-of-N samples failing inside single one-minute
+    // bins), not as isolated one-off blips. Three retries with no gap between
+    // them can land entirely inside one such window and all fail the same way.
+    // A fixed pause between attempts, sized to roughly that bin width, gives a
+    // retry a real chance to land in a different window instead of the same one.
+    const RETRY_BACKOFF_MS = 45000;
 
     const fail = (label, err) => {
       const msg = redact(err);
@@ -547,9 +572,10 @@ data:
         if (retryable && attempt < MAX_ATTEMPTS) {
           console.log(
             'RETRY attempt ' + attempt + '/' + MAX_ATTEMPTS +
-            ' failed with a known-transient signature (urb-agents#2809 bug 9), retrying: ' +
-            attemptErrors.join(' | ')
+            ' failed with a known-transient signature (urb-agents#2809 bug 9), waiting ' +
+            (RETRY_BACKOFF_MS / 1000) + 's then retrying: ' + attemptErrors.join(' | ')
           );
+          await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS));
           continue;
         }
         break;
