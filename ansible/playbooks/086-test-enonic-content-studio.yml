@@ -213,7 +213,14 @@
                       - name: BROWSERLESS_HOST
                         value: "browserless.{{ browser_ns }}.svc.cluster.local:3000"
                       - name: ENONIC_HOST
-                        value: "enonic-xp.{{ enonic_ns }}.svc.cluster.local:8080"
+                        # enonic-xp-direct is a headless Service (same pod
+                        # selector as enonic-xp) added for exactly this check
+                        # -- see 085-enonic-statefulset.yaml and
+                        # 086-enonic-content-studio-test.yaml bug 9. DNS
+                        # resolves straight to the pod IP, skipping the
+                        # kube-proxy iptables DNAT hop that #2834 showed
+                        # causes the intermittent connection failures.
+                        value: "enonic-xp-direct.{{ enonic_ns }}.svc.cluster.local:8080"
                       # We drive a REMOTE browser (browserless); downloading
                       # local browser binaries would add ~300MB and test
                       # nothing this check cares about.

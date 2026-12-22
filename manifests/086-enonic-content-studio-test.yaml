@@ -204,6 +204,32 @@
 #    at landing in a different one instead of the same one — not a timing
 #    guess from nowhere, a number chosen from the one piece of evidence that
 #    actually describes the failure's shape over time.
+#
+#    ops ran that too (urb-agents#2846): still only 1/10 clean, no real
+#    improvement over the unspaced retry's 0/10. The retry mechanism itself
+#    stayed flawless (correct signature matches, no false positives/negatives
+#    on the signatures it knows), but once the burst window opened within a
+#    run, it was still open 90-135s later — the span a full 3-attempt/45s
+#    run covers — so the backoff was still shorter than the burst. ops also
+#    caught a couple of failures with no ERR_CONNECTION_REFUSED/"closed" text
+#    at all (plain `locator.waitFor`/`locator.click` timeouts) that correctly
+#    did not retry under the current signature list, but are likely the same
+#    underlying race manifesting as a silent hang instead of an explicit
+#    error.
+#
+#    Retrying with more spacing was never going to reliably beat a burst
+#    whose length is itself unknown and apparently > 135s sometimes. #2834
+#    already proved the actual fix: going straight to Enonic's pod IP skips
+#    the Service's ClusterIP/iptables DNAT hop entirely and was 1158/1158
+#    clean. ENONIC_HOST now points at `enonic-xp-direct`, a headless Service
+#    (see 085-enonic-statefulset.yaml) with the same pod selector as the
+#    regular `enonic-xp` ClusterIP Service — DNS on that name resolves
+#    straight to the pod's IP, so there is no VIP and no iptables DNAT for
+#    this check's traffic to race on. The regular `enonic-xp` Service is
+#    untouched for every other client (ingress included). The retry loop
+#    above stays in place as defense-in-depth for other, unrelated transient
+#    blips (e.g. a pod restart mid-test) — it's just no longer the thing
+#    carrying the weight of this specific root cause.
 ---
 apiVersion: v1
 kind: ConfigMap

@@ -226,3 +226,39 @@ spec:
       protocol: TCP
   selector:
     app: enonic-xp
+
+---
+# Headless Service for Enonic XP (urb-agents#2809 bug 9 root-cause fix).
+# DNS on this name resolves straight to the pod IP -- no ClusterIP VIP, so no
+# kube-proxy iptables DNAT hop. #2834 proved that hop is where a host-kernel
+# conntrack race (clash_resolve climbing under rapid repeat connections from
+# the same client pod) causes the ~20% intermittent ERR_CONNECTION_REFUSED
+# flakiness seen by the Content Studio E2E check: pod-IP-direct ran
+# 1158/1158 clean, the enonic-xp ClusterIP name saw 48 bursty failures over
+# the same sample. Retry/backoff mitigation on the test side (see
+# 086-enonic-content-studio-test.yaml) plateaued around 1/10 because the
+# failure bursts run longer than any retry budget tried -- so this avoids
+# the race instead of waiting it out. Used by the Content Studio E2E check
+# only; the regular "enonic-xp" ClusterIP Service above is unchanged for
+# every other client (ingress included).
+apiVersion: v1
+kind: Service
+metadata:
+  name: enonic-xp-direct
+  namespace: enonic
+  labels:
+    app: enonic-xp
+    component: test-direct-access
+spec:
+  clusterIP: None
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+    - name: management
+      port: 4848
+      targetPort: 4848
+      protocol: TCP
+  selector:
+    app: enonic-xp

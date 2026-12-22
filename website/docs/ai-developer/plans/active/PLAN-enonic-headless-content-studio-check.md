@@ -466,6 +466,36 @@ loop to see whether spacing the attempts out actually moves the pass rate,
 or whether this needs more tuning (longer backoff, more attempts) before
 it's worth treating as resolved.
 
+### 45s backoff still wasn't enough (2026-12-22): stopped tuning retries, fixed the actual root cause
+
+ops ran it again (`urb-agents#2846`): still only 1/10 clean. The retry
+mechanism was flawless again (correct classification, no false
+positives/negatives on the signatures it knows), but once a run's failure
+burst opened it was still open 90-135s later — the span a full
+3-attempt/45s run covers — so the backoff was still shorter than the burst.
+ops also caught a couple of failures as plain `locator.waitFor`/
+`locator.click` timeouts with no distinguishing error text, which correctly
+did not trigger a retry under the current signature list but are likely the
+same race manifesting as a silent hang. ops's own framing: tuning retry
+parameters further is guessing without knowing the burst's actual duration;
+the more useful move is addressing the host-level conntrack-race root cause
+directly instead of continuing to retry around it.
+
+`#2834` had already proven the actual fix, not just diagnosed the problem:
+Enonic's pod IP directly, bypassing the Service's ClusterIP/iptables DNAT
+entirely, ran 1158/1158 clean. Added a headless Service, `enonic-xp-direct`
+(`manifests/085-enonic-statefulset.yaml`), with the same pod selector as
+the existing `enonic-xp` ClusterIP Service — DNS on a headless Service
+resolves straight to the pod's IP, so there's no VIP and nothing for
+kube-proxy's iptables DNAT to race on. Pointed the test's `ENONIC_HOST` at
+`enonic-xp-direct` instead (`ansible/playbooks/086-test-enonic-content-
+studio.yml`). The regular `enonic-xp` Service is untouched for every other
+client, including ingress. The script-level retry loop stays in place as
+defense-in-depth for unrelated transient blips, but is no longer what this
+specific root cause depends on. `version.txt` → `1.6.285`. Asked ops for
+one more ~10x loop to confirm the failure mode is actually gone, not just
+less frequent.
+
 ## Acceptance Criteria
 
 - [ ] The check is implemented, automated, and part of the Enonic test suite
