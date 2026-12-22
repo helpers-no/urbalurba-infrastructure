@@ -201,6 +201,35 @@ kubectl exec -n browser deploy/browserless -- \
 `"isAvailable": false` means the queue is full — the pool is working, there is
 just more work than three browsers can do.
 
+**Sessions intermittently fail to connect to another in-cluster service, with
+browserless itself reporting healthy.** Check which node it landed on and that
+node's own condition — browserless is the thing actually opening the TCP
+connection for any Chromium session, so if it's scheduled on a node having a
+bad moment (`NotReady`, memory pressure), every connection a browser makes from
+inside it can fail without anything being wrong in browserless, the target
+service, or the caller's own code:
+
+```bash
+kubectl get pod -n browser -l app=browserless -o wide
+kubectl describe node <that node>
+```
+
+The deployment carries a soft `nodeAffinity` preference (see below) away from
+one node with a known recurring history of this; a different, still-unhealthy
+node can still produce the same symptom.
+
+## Scheduling
+
+The pod carries a soft `preferredDuringSchedulingIgnoredDuringExecution` node
+preference, keyed off the same `urbalurba.no/hypervisor` label the GitHub
+runner uses (`manifests/645-github-runner-values.yaml.j2`), deprioritizing one
+node with a known, separately tracked `NotReady`/OOM history. It's a
+preference, not a requirement: on a single-node cluster (Rancher Desktop) the
+label doesn't exist and every node ties, so scheduling is unaffected. Found via
+a live debugging session on the Enonic Content Studio E2E check, where
+browserless landing on that node produced intermittent `ERR_CONNECTION_REFUSED`
+against a perfectly healthy target service.
+
 ## Related
 
 - [Automation overview](./index.md)

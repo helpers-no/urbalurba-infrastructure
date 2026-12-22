@@ -325,6 +325,71 @@ proposal) and run a real statistical sample (≈10 runs) rather than another
 2-3, so the next report has enough data to actually settle whether this is
 intermittent-by-nature or something the new diagnostics can pin down.
 
+### Root cause found (2026-12-22): not Enonic, not the test script — browserless landed on a known-flaky node
+
+ops ran the real 10-run statistical sample (`urb-agents#2830`): **1 PASS /
+9 FAIL**, and the 1 pass was a clean `ALL_PASS` with 70093 chars of rendered
+body text in the same tab. That's the first confirmation that the whole
+stack — login form, `<xp-menu>` dismissal, the shadow-DOM-aware body-text
+fix — works correctly end to end when nothing glitches; it settled that the
+remaining problem was reliability, not correctness, in either PR #685 or
+PR #686.
+
+5-8 of the 9 failures shared one signature: `ERR_CONNECTION_REFUSED` against
+`enonic-xp.enonic.svc.cluster.local`, either as the direct cause or inside
+the new `diag=` block (one run's diagnostics showed both login fields typed
+correctly — `su`=2 chars, the real password=12 chars — but the page's own
+login JS bundle had failed to load with that same error, which explains a
+permanently-disabled button with no amount of correct typing fixing it).
+
+Rather than guess at a fix, asked ops to gather direct evidence in two more
+rounds instead of shipping more code:
+
+- **`urb-agents#2831`**: continuous monitoring (`kubectl top`, events,
+  restart count, 1087 `/ready` samples at 5 s intervals from *inside* the
+  `enonic-xp` container) through another 10-run loop (2 PASS / 8 FAIL this
+  round). Result: Enonic itself was clean on every axis — CPU peaked under
+  10% of its limit, memory flat, zero restarts, zero probe-failed events,
+  every single `/ready` check fast and 200 OK, including during the exact
+  windows the test itself was failing. This ruled out "Enonic under load" as
+  a cause — but that check hit Enonic's own loopback, not the actual
+  Service/kube-proxy/CoreDNS path real traffic takes, which was the next gap.
+- **`urb-agents#2832`**: same ask, but monitoring shifted to **browserless**
+  (the actual client — Chrome runs inside the browserless pod, driven
+  remotely over CDP; the Job pod itself never talks to Enonic directly) and
+  testing the real Service+DNS path from inside *that* pod. This found it:
+  **browserless was scheduled on a node with a known, separately tracked
+  recurring `NotReady`/OOM history** (a different node than Enonic's own,
+  which is healthy). During that exact loop the node went `NotReady` live
+  for ~3.5 minutes, browserless's own liveness and readiness probes timed
+  out, and a `TaintManagerEviction` nearly evicted the pod before the node
+  recovered. Curling the real Service+DNS path from inside browserless hit
+  44 connection failures out of 1160 samples, scattered through the run
+  (not just during the `NotReady` window). That round scored 0 PASS / 10
+  FAIL — worse than either prior round, consistent with catching real node
+  instability live instead of missing it.
+
+**Conclusion: this was never a bug in PR #685 or PR #686.** Both are proven
+correct by the clean passes seen across these rounds; the flakiness traces
+to node-level infrastructure instability, already tracked separately
+(`urb-agents#2074`/`#2075` lineage), that any workload scheduled onto that
+node would hit.
+
+**Mitigation shipped** (not a fix for the node itself, which stays that
+separate tracked issue): added a soft `nodeAffinity` preference to
+`manifests/400-browserless-deployment.yaml`, deprioritizing that node, using
+the same `urbalurba.no/hypervisor` label and
+`preferredDuringSchedulingIgnoredDuringExecution` pattern already
+established for the GitHub runner (`645-github-runner-values.yaml.j2`) —
+reused rather than invented fresh. It's a preference, not a requirement: on
+a single-node cluster (Rancher Desktop) the label doesn't exist and every
+node ties, so there's no behavior change there. Documented on
+`browserless.md` (new "Scheduling" section, plus a troubleshooting entry for
+the "healthy pod, flaky connections" symptom this investigation uncovered).
+`version.txt` → `1.6.281`. Asked ops for one more re-run once this is
+deployed, to confirm the preference actually keeps browserless off that node
+and the pass rate recovers.
+
 ## Acceptance Criteria
 
 - [ ] The check is implemented, automated, and part of the Enonic test suite

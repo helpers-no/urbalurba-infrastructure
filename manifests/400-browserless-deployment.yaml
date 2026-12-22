@@ -149,6 +149,28 @@ spec:
             # failure that looks like a page problem rather than a memory one.
             - name: dshm
               mountPath: /dev/shm
+      # 🔵 SOFT node preference, not a hard requirement — same
+      # `urbalurba.no/hypervisor` label and `preferredDuringSchedulingIgnoredDuringExecution`
+      # pattern already established for the GitHub runner (645-github-runner-values.yaml.j2),
+      # reused here rather than invented fresh. Found via urb-agents#2809/#2831/#2832: this is
+      # the actual client making the TCP connections Enonic's Content Studio E2E check drives,
+      # and a round of live diagnostics caught it landing on a node with a known, separately
+      # tracked NotReady/OOM history (urb-agents#2074/#2075 lineage) — its own liveness/
+      # readiness probes timed out and it narrowly avoided eviction mid-test-run. Fixing that
+      # node is that separate, already-tracked issue, not this one; this is just "don't prefer
+      # the node known to be flaky right now" for a service any workload in the cluster can hit.
+      # A soft preference costs nothing on a single-node cluster (Rancher Desktop) where the
+      # label doesn't exist at all — every node ties at weight 0 and scheduling is unaffected.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: "urbalurba.no/hypervisor"
+                    operator: NotIn
+                    values:
+                      - "odin"
       volumes:
         - name: tmp
           emptyDir: {}
