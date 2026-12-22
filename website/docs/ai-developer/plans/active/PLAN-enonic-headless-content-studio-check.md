@@ -547,6 +547,33 @@ affects every browserless client, not just this check). `version.txt` →
 where, if it still fails, the symptom itself should look different again
 (telling us 180s still isn't enough) rather than repeating.
 
+### `networkidle` never resolves on Content Studio (2026-12-22): swapped it for `load`
+
+ops ran it (`urb-agents#2863`): the symptom did change, exactly as hoped —
+and it got more precise. 0/9 again, but this time a plain, single-attempt
+`page.waitForLoadState: Timeout 60000ms exceeded` on
+`csPage.waitForLoadState('networkidle', ...)`, every run, at exactly the
+same 60000ms wall — not even triggering a retry (the classifier doesn't
+match this text, correctly, since it isn't one of the confirmed-transient
+signatures).
+
+That exact-every-time shape is what a condition that structurally never
+becomes true looks like, not a slow one. Content Studio is a live content
+editor and plausibly keeps some connection open (websocket/long-poll) for
+real-time sync — `networkidle` waits for *no* network activity for 500ms,
+which such a page never satisfies, a known Playwright footgun. No timeout
+increase was ever going to fix it, same lesson as the browserless `TIMEOUT`
+round just above, one layer deeper.
+
+Swapped that one wait from `'networkidle'` to `'load'` (the popup's own
+page-load event, unrelated to any later persistent connection) in
+`086-enonic-content-studio-test.yaml`. The actual pass/fail signal was
+never this wait anyway — it's the shadow-DOM deep-text content check a few
+lines below it, unchanged. The admin console's own `networkidle` wait
+(a different page, no reason to believe it keeps a persistent connection,
+and it has passed every single run so far) was left alone. `version.txt` →
+`1.6.288`. Asked ops for the ~10x loop once more.
+
 ## Acceptance Criteria
 
 - [ ] The check is implemented, automated, and part of the Enonic test suite

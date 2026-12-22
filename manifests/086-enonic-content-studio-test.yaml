@@ -256,6 +256,21 @@
 #    fixed, nothing fails fast anymore, so every attempt instead ran the
 #    full slow path and hit the same 60s wall every time. Raised to 180s —
 #    see that file's own comment for the reasoning.
+#
+#    ops ran that too (urb-agents#2863): yet another layer, 0/9 again, but
+#    this one didn't even trigger a retry — a plain, single-attempt
+#    `page.waitForLoadState: Timeout 60000ms exceeded` on
+#    `csPage.waitForLoadState('networkidle', ...)`, every run, at exactly
+#    the same 60000ms wall. That exact-every-time shape is what a condition
+#    that structurally never becomes true looks like, not a slow one:
+#    Content Studio is a live content editor and plausibly keeps some
+#    connection open (websocket/long-poll) for real-time sync, so
+#    "no network activity for 500ms" never happens on that page — no
+#    timeout increase was ever going to fix it, same lesson as the
+#    browserless TIMEOUT round just above. Switched that one wait to
+#    `'load'` (the popup's own page-load event, unrelated to any later
+#    persistent connection); the actual pass/fail signal was never this
+#    wait anyway, it's the shadow-DOM content check a few lines below it.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -518,9 +533,20 @@ data:
             'Content Studio click (popup seen: ' + !!popup + ')'
           );
         }
-        await csPage.waitForLoadState('networkidle', { timeout: 60000 });
-        // networkidle only means the NETWORK settled, not that a client-side
-        // app has finished mounting (ops saw a reproducible "0 chars" body,
+        // NOT 'networkidle' — ops hit this for real (urb-agents#2809/#2863):
+        // Content Studio is a live content editor, and it keeps some
+        // connection open (websocket/long-poll) for real-time sync, so
+        // "no network activity for 500ms" never becomes true here. Every
+        // run failed at the exact same 60000ms wall, 9/9, which is what a
+        // structurally-unsatisfiable wait condition looks like, not a slow
+        // one — no timeout increase was ever going to fix it. 'load' only
+        // needs the popup's own page-load event, which a normal SPA bundle
+        // fires regardless of any later persistent connection; the real
+        // pass/fail signal is the shadow-DOM content check a few lines
+        // below anyway, not this wait.
+        await csPage.waitForLoadState('load', { timeout: 30000 });
+        // The load event firing is not the same as a client-side app having
+        // finished mounting (ops saw a reproducible "0 chars" body,
         // urb-agents#2809) — a short, cheap settle margin on top.
         await csPage.waitForTimeout(2000);
 
