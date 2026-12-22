@@ -177,7 +177,17 @@
             namespace: "{{ enonic_ns }}"
             labels: { app: enonic-xp, role: verify }
           spec:
-            backoffLimit: 0          # one attempt; a retry would mask a flake
+            # One Job attempt — a Kubernetes-level retry (a whole new pod,
+            # recreated blind) would mask a flake with zero visibility into
+            # what actually happened on the failed try. That's a different
+            # layer from the SCRIPT's own narrow internal retry
+            # (urb-agents#2809 bug 9, 086-enonic-content-studio-test.yaml):
+            # the script retries up to 3 times inside this one pod, only on
+            # specific, now-confirmed-transient failure signatures, and logs
+            # a RETRY line every time it does — so nothing is hidden, and a
+            # real content/rendering bug still fails outright. This
+            # backoffLimit stays 0 on purpose; don't "fix" the flake twice.
+            backoffLimit: 0
             ttlSecondsAfterFinished: 600
             template:
               metadata:
