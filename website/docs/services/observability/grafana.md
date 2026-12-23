@@ -121,6 +121,22 @@ Check that the IngressRoute exists:
 kubectl get ingressroute -n monitoring | grep grafana
 ```
 
+**`rate()`/`irate()` panels are empty or spiky on every dashboard, even
+though the Prometheus datasource itself works:** Grafana assumes a 15s
+scrape interval unless told otherwise. If the real interval is longer (this
+platform's own Prometheus scrapes at 1m), set `jsonData.timeInterval` on
+the datasource to match (`manifests/034-grafana-config.yaml`,
+`urb-agents#2903` finding F3) rather than widening every panel's own rate
+window as a workaround.
+
+**`./uis deploy grafana`'s post-deploy datasource/query validation fails,
+even though Grafana itself is healthy:** the chart's admin-password secret
+is only seeded at first install, not on every upgrade — if the live admin
+password has since drifted from what the secret holds (e.g. changed by
+hand, or the secret regenerated), that validation step fails on every
+future redeploy until the live password and the secret are reconciled.
+Known gap, not yet fixed (`urb-agents#2903`/`#2905`).
+
 ## Learn More
 
 - [Official Grafana documentation](https://grafana.com/docs/grafana/latest/)
