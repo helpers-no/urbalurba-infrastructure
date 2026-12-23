@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: land-stack-self-metrics-annotations-f5-urb-agents-2903-2905
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-23
 work_items: [2905]
 started: 2026-12-23
+completed: 2026-12-23
 ---
 
 # Land stack self-metrics annotations (F5) — urb-agents#2903/#2905
@@ -53,3 +54,9 @@ not part of this config-only fix.
 - [x] All four self-metrics annotations are in `main`, matching what ops already verified
       live on production.
 - [x] Documented on each service's own doc page.
+
+Shipped as PR #691, merged. `version.txt` → `1.6.294` carries this plan's closure.
+
+## How it ended
+
+completed
