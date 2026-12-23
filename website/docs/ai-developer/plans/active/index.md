@@ -15,6 +15,7 @@ Plans currently being implemented. Maximum 1-2 at a time.
 
 | Plan | Goal | Updated |
 |------|------|---------|
+| [Land 2 prod monitoring config fixes (otel verbosity, grafana datasource interval) — urb-agents#2903 F3/F4](PLAN-land-2-prod-monitoring-config-fixes-otel-verbosity-grafana.md) | — | 2026-12-23 |
 | [enonic-xp-latest-upgrade](PLAN-enonic-xp-latest-upgrade.md) | — | 2026-12-23 |
 | [Plan: a first-class, opt-in bearer-token auth option for otel-collector](PLAN-system-otel-collector-bearer-auth.md) | `033-setup-otel-collector.yml` gains an opt-in bearer-token auth option, | 2026-12-05 |
 | [Plan: a template can install an application that spans several services](PLAN-templates-001-multi-instance-deploy.md) | `uis template install <app>` can deploy and configure a multi-instance | 2026-12-03 |
