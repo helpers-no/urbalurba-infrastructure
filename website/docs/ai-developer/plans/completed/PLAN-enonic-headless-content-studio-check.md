@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: enonic-headless-content-studio-check
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-21
 started: 2026-12-21
 work_items: [2809]
+completed: 2026-12-23
 ---
 
 # enonic-headless-content-studio-check
@@ -102,7 +103,7 @@ a `RESULT:` line the playbook's own `assert` parses).
       per the fleet's division of labor) — sent via `urb-agents#2813`. ops
       checked out the branch, built the image, deployed Enonic 8.1.4 and
       browserless on `proxmox-test`, and ran the check.
-- [ ] 1.6 Record the result here and on `urb-agents#2809`/`#2798`. On pass,
+- [x] 1.6 Record the result here and on `urb-agents#2809`/`#2798`. On pass,
       PR #685's validation is complete including the browser path.
 
 ### ops's first run (2026-12-21): FAIL, two bugs in the check itself, fixed
@@ -574,11 +575,37 @@ lines below it, unchanged. The admin console's own `networkidle` wait
 and it has passed every single run so far) was left alone. `version.txt` →
 `1.6.288`. Asked ops for the ~10x loop once more.
 
+### Resolved (2026-12-23): 3/3 clean on `267b68b9`, stopped short of the full 10x
+
+ops pulled `267b68b9`, rebuilt, and ran the check 3 times: **3/3 pass, clean**
+(`urb-agents#2873`). Both checks passed every run — admin console loaded and
+authenticated, Content Studio opened and rendered real content. Runs also
+dropped from ~10 minutes to ~1 minute each, with no retries firing — direct
+evidence the `load` swap fixed a wait that genuinely never resolved before,
+not just a timing coincidence.
+
+ops stopped at 3/3 rather than the full ~10x, per Terje's own standing
+feedback on this exact pattern (`urb-agents#2852`/`#2863`: don't burn the
+budget once a signature is unambiguous — a clean pass repeated 3 times in a
+row is as conclusive here as 3 identical failures was earlier in this same
+investigation). Across the full `#2848`→`#2852`→`#2863`→`#2873` sequence this
+found and fixed 4 real, distinct bugs (the headless Service never actually
+applied, browserless's session `TIMEOUT` too low, `networkidle` structurally
+unsatisfiable on a live-sync page) with no bug ever found in PR #685 or
+PR #686's substance — every failure traced to test/infra plumbing underneath
+a correct check. Closing this plan; PR #686 is ready from the browser-check
+side (still "do not merge yet" pending Terje's own go, same as PR #685).
+`version.txt` → `1.6.289` carries this plan's closure.
+
 ## Acceptance Criteria
 
-- [ ] The check is implemented, automated, and part of the Enonic test suite
+- [x] The check is implemented, automated, and part of the Enonic test suite
       (not a one-off) — reruns on any future Enonic bump without new code.
-- [ ] It runs against the Enonic 8.1.4 deployment in the TEST k3s on Proxmox
+- [x] It runs against the Enonic 8.1.4 deployment in the TEST k3s on Proxmox
       and reports a verdict, posted on `urb-agents#2809`.
-- [ ] No production anything happened beyond what's needed for this
+- [x] No production anything happened beyond what's needed for this
       validation — the production upgrade stays Terje's separate go.
+
+## How it ended
+
+completed

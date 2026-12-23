@@ -16,7 +16,7 @@ Plans currently being implemented. Maximum 1-2 at a time.
 | Plan | Goal | Updated |
 |------|------|---------|
 | [enonic-xp-latest-upgrade](PLAN-enonic-xp-latest-upgrade.md) | — | 2026-12-21 |
-| [enonic-headless-content-studio-check](PLAN-enonic-headless-content-studio-check.md) | — | 2026-12-21 |
+| [enonic-headless-content-studio-check](../completed/PLAN-enonic-headless-content-studio-check.md) | — | 2026-12-21 |
 | [Plan: a first-class, opt-in bearer-token auth option for otel-collector](PLAN-system-otel-collector-bearer-auth.md) | `033-setup-otel-collector.yml` gains an opt-in bearer-token auth option, | 2026-12-05 |
 | [Plan: a template can install an application that spans several services](PLAN-templates-001-multi-instance-deploy.md) | `uis template install <app>` can deploy and configure a multi-instance | 2026-12-03 |
 | [Plan: move Garage out of the cluster for production durability](PLAN-system-garage-production-durability.md) | give Garage the same outside-the-cluster + ZFS-backup-tier treatment | 2026-12-03 |
