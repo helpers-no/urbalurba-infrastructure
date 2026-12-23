@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: fix-loki-headless-scrape-collision-f5-final-round-urb-agents
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-23
 work_items: [2905]
 started: 2026-12-23
+completed: 2026-12-23
 ---
 
 # Fix loki-headless scrape collision (F5, final round) — urb-agents#2903/#2905
@@ -55,3 +56,9 @@ by ops (`/api/v1/targets`: zero down targets, not just loki's):
 - [x] `manifests/032-loki-config.yaml` and `manifests/030-prometheus-config.yaml` match what
       ops verified live (zero down targets across the whole monitoring stack).
 - [x] The scoped-relabel-drop pattern is documented for reuse on a future collision.
+
+Shipped as PR #696, merged. `version.txt` → `1.6.298` carries this plan's closure.
+
+## How it ended
+
+completed
