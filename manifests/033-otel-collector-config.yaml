@@ -133,8 +133,13 @@ config:
         insecure: true
 
     # Debug exporter for troubleshooting
+    # NOT 'detailed' -- at detailed verbosity this exporter alone shipped ~645 MiB/day
+    # into Loki (~2/3 of total Loki volume), including ~110k false "error" lines/day
+    # (the exporter's own verbose dump of every record, not real errors). 'basic' still
+    # surfaces real problems without that volume. Confirmed live on production
+    # (urb-agents#2903 finding F4, landed via #2905).
     debug:
-      verbosity: detailed
+      verbosity: basic
       sampling_initial: 5
       sampling_thereafter: 200
 

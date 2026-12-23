@@ -81,8 +81,14 @@ present `Authorization: Bearer <token>` or get `401`.
 
 ## Troubleshooting
 
-<!-- MANUAL: Common issues and solutions -->
-_No troubleshooting documentation yet. Edit this section to add common issues and their solutions._
+**Loki volume dominated by `otelcol` debug-exporter logs, with a wave of
+false `error`-level lines.** The `debug` exporter's `verbosity: detailed`
+setting dumps the full body of every record it sees, not just real errors —
+on production this was ~645 MiB/day into Loki (roughly two thirds of Loki's
+total volume) with ~110k false "error" lines/day. Set `verbosity: basic`
+(`manifests/033-otel-collector-config.yaml`) instead — it still surfaces
+real pipeline problems without the per-record dump (`urb-agents#2903`
+finding F4).
 
 ## Learn More
 

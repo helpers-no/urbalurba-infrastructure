@@ -42,6 +42,12 @@ datasources:
         access: proxy
         isDefault: true
         editable: true
+        # Prometheus' real scrape interval is 1m; without this Grafana assumes its own
+        # default (15s), so rate()/irate() panels came out empty or spiky in every
+        # dashboard. Confirmed live on production (urb-agents#2903 finding F3, landed
+        # via #2905).
+        jsonData:
+          timeInterval: "1m"
       - name: Loki
         type: loki
         uid: loki
