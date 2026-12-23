@@ -30,6 +30,11 @@ resources:
 # Service configuration
 service:
   type: ClusterIP
+  # Self-metrics (otelcol_*) for Prometheus — annotation-based discovery, no ServiceMonitor CRD
+  # in this cluster. Port 8888 is the collector's own metrics endpoint. urb-agents#2903 F5.
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8888"
 
 # Port configuration
 ports:

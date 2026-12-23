@@ -77,6 +77,7 @@ Grafana configuration is in `manifests/034-grafana-config.yaml`. Key settings:
 | Anonymous access | Enabled | No login required for development |
 | Dashboard sidecar | Enabled | Auto-loads dashboards from ConfigMaps |
 | Datasource sidecar | Enabled | Auto-configures Prometheus, Loki, Tempo |
+| Self-metrics | Scraped | `prometheus.io/scrape` annotation on the Service — this cluster has no ServiceMonitor CRD (`urb-agents#2903` F5) |
 
 ### Key Files
 

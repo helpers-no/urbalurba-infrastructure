@@ -64,6 +64,7 @@ Loki configuration is in `manifests/032-loki-config.yaml`. Key settings:
 | Port | `3100` | Loki API |
 | Mode | `SingleBinary` | All components in one process |
 | Compaction | Enabled | Automatic log compaction |
+| Self-metrics | Scraped | `prometheus.io/scrape` annotation on the Service — this cluster has no ServiceMonitor CRD (`urb-agents#2903` F5) |
 
 ### Key Files
 

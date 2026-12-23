@@ -67,6 +67,11 @@ persistence:
 
 service:
   type: ClusterIP
+  # Self-metrics for Prometheus — annotation-based discovery, no ServiceMonitor CRD in this
+  # cluster. Grafana serves /metrics unauthenticated by default. urb-agents#2903 F5.
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "80"
 
 sidecar:
   dashboards:

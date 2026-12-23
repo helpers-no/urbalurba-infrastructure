@@ -61,6 +61,7 @@ Tempo configuration is in `manifests/031-tempo-config.yaml`. Key settings:
 | HTTP port | `4318` | OTLP HTTP receiver |
 | Query port | `3200` | TraceQL API |
 | Metrics generator | Enabled | Automatic service graphs |
+| Self-metrics | Scraped | `prometheus.io/scrape` annotation on the Service — this cluster has no ServiceMonitor CRD (`urb-agents#2903` F5) |
 
 ### Key Files
 

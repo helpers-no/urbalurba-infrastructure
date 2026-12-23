@@ -18,6 +18,12 @@ deploymentMode: SingleBinary
 loki:
   auth_enabled: false
 
+  # Self-metrics for Prometheus, discovered the same way as every other in-cluster service here
+  # (prometheus.io/scrape annotation, no ServiceMonitor CRD in this cluster) — urb-agents#2903 F5.
+  serviceAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3100"
+
   commonConfig:
     path_prefix: /var/loki
     replication_factor: 1
