@@ -18,12 +18,6 @@ deploymentMode: SingleBinary
 loki:
   auth_enabled: false
 
-  # Self-metrics for Prometheus, discovered the same way as every other in-cluster service here
-  # (prometheus.io/scrape annotation, no ServiceMonitor CRD in this cluster) — urb-agents#2903 F5.
-  serviceAnnotations:
-    prometheus.io/scrape: "true"
-    prometheus.io/port: "3100"
-
   commonConfig:
     path_prefix: /var/loki
     replication_factor: 1
@@ -97,6 +91,14 @@ singleBinary:
   persistence:
     enabled: true
     size: 10Gi
+  service:
+    # Self-metrics for Prometheus, scoped to the `loki` Service only — not `loki.serviceAnnotations`,
+    # which is common to every Service this chart creates (headless, canary, gateway) and put the
+    # annotation on several that don't serve /metrics on 3100 at all. urb-agents#2903 F5 (found live
+    # by uis-observability: six new down targets after the first attempt).
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "3100"
 
 # Disable unused components (using SingleBinary mode)
 backend:
