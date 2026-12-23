@@ -24,6 +24,7 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [Land 2 prod monitoring config fixes (otel verbosity, grafana datasource interval) — urb-agents#2903 F3/F4](PLAN-land-2-prod-monitoring-config-fixes-otel-verbosity-grafana.md) | — | 2026-12-23 |
 | [enonic-headless-content-studio-check](PLAN-enonic-headless-content-studio-check.md) | — | 2026-12-23 |
 | [dagster: fresh Helm install fails on an external schema $ref Helm 3.22 won't resolve](PLAN-dagster-fresh-helm-install-fails-on-an-external-schema-ref.md) | — | 2026-12-23 |
 | [system-loki-recursion-bug-fix](PLAN-system-loki-recursion-bug-fix.md) | — | 2026-12-05 |
