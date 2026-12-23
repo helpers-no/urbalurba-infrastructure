@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: fix-grafana-self-metrics-port-f5-correction-urb-agents-2903
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-23
 work_items: [2905]
 started: 2026-12-23
+completed: 2026-12-23
 ---
 
 # Fix grafana self-metrics port (F5 correction) — urb-agents#2903/#2905
@@ -45,3 +46,9 @@ happens automatically, but a direct pod-IP connection never gets it. The other t
       (`3000`), matching what ops verified live (`up{service="grafana"}`).
 - [x] The endpointslice/pod-IP gotcha is documented so it isn't rediscovered the hard way on
       a future chart's self-metrics annotation.
+
+Shipped as PR #694, merged. `version.txt` → `1.6.296` carries this plan's closure.
+
+## How it ended
+
+completed
