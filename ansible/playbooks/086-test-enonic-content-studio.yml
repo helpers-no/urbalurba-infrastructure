@@ -1,0 +1,382 @@
+---
+# 086-test-enonic-content-studio.yml
+#
+# Deep verification for Enonic XP: does Content Studio (the admin UI) actually
+# load and render under a real, JavaScript-executing browser — not just
+# answer curl with the right words in the HTML.
+#
+# ⚠️ NOT part of `./uis enonic verify` and NOT part of `test-all`.
+#     Run it with:  ./uis enonic verify-content-studio
+#
+# It installs npm packages at run time (needs npm registry egress) and
+# depends on a SECOND UIS service, browserless, being deployed — see
+# 086-enonic-content-studio-test.yaml for the full reasoning. Folding this
+# into the fast verify would make a plain `./uis deploy enonic` depend on
+# browserless and on npmjs being up, for reasons that have nothing to do with
+# whether Enonic itself works.
+#
+# Mirrors 401-test-browserless-session.yml's shape closely on purpose: that
+# playbook is the proven pattern in this repo for "install playwright-core at
+# run time, drive a REMOTE browser through browserless, parse a RESULT line
+# out of the Job's logs."
+#
+# Origin: urb-agents#2809 — Terje's direction that the Enonic XP 8.1.4
+# browser-path check (the one thing imac's desktop Chrome could not run
+# reliably, urb-agents#2798/#2799) be automated, not eyeballed by a person,
+# and live as a permanent, rerunnable part of the Enonic test suite rather
+# than a one-off.
+
+- name: Verify Content Studio loads and is interactive under a real browser
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    _target: "{{ target_host | default('rancher-desktop') }}"
+    enonic_ns: "enonic"
+    browser_ns: "browser"
+    merged_kubeconf_file: "/mnt/urbalurbadisk/.uis.secrets/generated/kubeconfig/kubeconf-all"
+    job_name: "enonic-content-studio-test"
+    # Must match what browserless ships, or chromium.connect() fails on a
+    # protocol mismatch that reads like the service being down — see the
+    # warning in 401-test-browserless-session.yml for the exact failure mode
+    # measured there (a 428 that looks nothing like a version problem).
+    # Kept in lockstep with that file's own pin; bump both together if
+    # browserless's image ever changes.
+    playwright_client_version: "1.56.1"
+    job_timeout_s: 600
+
+  tasks:
+    - name: "0.1 Enonic must be deployed"
+      kubernetes.core.k8s_info:
+        kind: Pod
+        namespace: "{{ enonic_ns }}"
+        label_selectors: ["app=enonic-xp"]
+        field_selectors: ["status.phase=Running"]
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+      register: _enonic_pods
+
+    - name: "0.2 Fail clearly if it is not"
+      ansible.builtin.fail:
+        msg: "No Running enonic-xp pod in {{ enonic_ns }}. Deploy it first: ./uis deploy enonic"
+      when: _enonic_pods.resources | default([]) | length == 0
+
+    - name: "0.3 browserless must be deployed"
+      kubernetes.core.k8s_info:
+        kind: Pod
+        namespace: "{{ browser_ns }}"
+        label_selectors: ["app=browserless"]
+        field_selectors: ["status.phase=Running"]
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+      register: _browserless_pods
+
+    - name: "0.4 Fail clearly if it is not"
+      ansible.builtin.fail:
+        msg: >-
+          No Running browserless pod in {{ browser_ns }}. This check drives Enonic
+          through browserless rather than a locally-installed browser — deploy it
+          first: ./uis deploy browserless
+      when: _browserless_pods.resources | default([]) | length == 0
+
+    - name: "0.5 Get Enonic su password from urbalurba-secrets"
+      ansible.builtin.shell: |
+        kubectl get secret urbalurba-secrets -n {{ enonic_ns }} -o jsonpath='{.data.ENONIC_ADMIN_PASSWORD}' | base64 -d
+      environment:
+        KUBECONFIG: "{{ merged_kubeconf_file }}"
+      register: _su_password_result
+      changed_when: false
+
+    - name: "0.6 Get browserless token from urbalurba-secrets"
+      ansible.builtin.shell: |
+        kubectl get secret urbalurba-secrets -n {{ browser_ns }} -o jsonpath='{.data.BROWSERLESS_TOKEN}' | base64 -d
+      environment:
+        KUBECONFIG: "{{ merged_kubeconf_file }}"
+      register: _browserless_token_result
+      changed_when: false
+
+    - name: "0.7 Store credentials as facts"
+      ansible.builtin.set_fact:
+        _su_password: "{{ _su_password_result.stdout }}"
+        _browserless_token: "{{ _browserless_token_result.stdout }}"
+      no_log: true
+
+    - name: "0.8 Remove any Job left by a previous run"
+      # Jobs are immutable once created — a leftover reports the PREVIOUS
+      # run's result. propagationPolicy is required so a delete through the
+      # API does not orphan the Job's pods (the exact bug 401's own test hit
+      # and documents, urb-agents, tester 2026-08-24).
+      kubernetes.core.k8s:
+        state: absent
+        api_version: batch/v1
+        kind: Job
+        namespace: "{{ enonic_ns }}"
+        name: "{{ job_name }}"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+        wait: true
+        wait_timeout: 120
+        delete_options:
+          propagationPolicy: Background
+
+    - name: "0.9 Remove any leftover credential Secret from a previous run"
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Secret
+        namespace: "{{ enonic_ns }}"
+        name: "{{ job_name }}-creds"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+
+    - name: "0.10 Create a same-namespace Secret for the Job (su password + browserless token)"
+      # The Job's own namespace (enonic) cannot secretKeyRef a Secret that
+      # lives in browser's namespace, and this test needs credentials from
+      # BOTH — unlike 401-test-browserless-session.yml, which only ever needs
+      # one secret already in its own namespace. Copying both into a
+      # same-namespace Secret here, instead of passing them through a plain
+      # env `value:` on the Job, keeps the plaintext out of the Job object
+      # itself (visible to anyone who can `kubectl get job -o yaml`) — it
+      # only ever lives where a credential is expected to: a Secret.
+      # no_log: true because the definition below embeds both values literally.
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "{{ job_name }}-creds"
+            namespace: "{{ enonic_ns }}"
+            labels: { app: enonic-xp, role: verify }
+          type: Opaque
+          stringData:
+            SU_PASSWORD: "{{ _su_password }}"
+            BROWSERLESS_TOKEN: "{{ _browserless_token }}"
+      no_log: true
+
+    - name: "0.11 Ensure the enonic-xp-direct headless Service exists"
+      # Added for this check only (urb-agents#2809 bug 9) to bypass a
+      # host-kernel conntrack race on the regular enonic-xp ClusterIP
+      # Service -- see manifests/085-enonic-statefulset.yaml for the full
+      # reasoning and this Service's canonical definition, which this MUST
+      # match. `./uis deploy enonic` applies 085 in full and creates this
+      # too, but this playbook must not assume a prior deploy already
+      # picked up this specific manifest change (ops hit exactly that gap
+      # on urb-agents#2848: NXDOMAIN because nothing had applied it yet) --
+      # so ensure it directly here, scoped to only this one Service.
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+        definition:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: enonic-xp-direct
+            namespace: "{{ enonic_ns }}"
+            labels: { app: enonic-xp, component: test-direct-access }
+          spec:
+            clusterIP: None
+            ports:
+              - name: http
+                port: 8080
+                targetPort: 8080
+                protocol: TCP
+              - name: management
+                port: 4848
+                targetPort: 4848
+                protocol: TCP
+            selector:
+              app: enonic-xp
+
+    - name: "1. Install the Content Studio test script"
+      kubernetes.core.k8s:
+        state: present
+        src: "/mnt/urbalurbadisk/manifests/086-enonic-content-studio-test.yaml"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+
+    - name: "2. Run the Content Studio test as a Job"
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+        definition:
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: "{{ job_name }}"
+            namespace: "{{ enonic_ns }}"
+            labels: { app: enonic-xp, role: verify }
+          spec:
+            # One Job attempt — a Kubernetes-level retry (a whole new pod,
+            # recreated blind) would mask a flake with zero visibility into
+            # what actually happened on the failed try. That's a different
+            # layer from the SCRIPT's own narrow internal retry
+            # (urb-agents#2809 bug 9, 086-enonic-content-studio-test.yaml):
+            # the script retries up to 3 times inside this one pod, only on
+            # specific, now-confirmed-transient failure signatures, and logs
+            # a RETRY line every time it does — so nothing is hidden, and a
+            # real content/rendering bug still fails outright. This
+            # backoffLimit stays 0 on purpose; don't "fix" the flake twice.
+            backoffLimit: 0
+            ttlSecondsAfterFinished: 600
+            template:
+              metadata:
+                labels: { app: enonic-xp, role: verify }
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: content-studio-test
+                    image: node:20-alpine
+                    workingDir: /work
+                    env:
+                      - name: BROWSERLESS_TOKEN
+                        valueFrom:
+                          # SECRET-VERSION: none — this is a Job with
+                          # restartPolicy: Never, same reasoning as 401's own
+                          # test. A one-shot pod reads the secret at start and
+                          # exits, so there is no long-running process left
+                          # holding a stale value.
+                          secretKeyRef: { name: "{{ job_name }}-creds", key: BROWSERLESS_TOKEN }
+                      - name: SU_PASSWORD
+                        valueFrom:
+                          secretKeyRef: { name: "{{ job_name }}-creds", key: SU_PASSWORD }
+                      - name: BROWSERLESS_HOST
+                        value: "browserless.{{ browser_ns }}.svc.cluster.local:3000"
+                      - name: ENONIC_HOST
+                        # enonic-xp-direct is a headless Service (same pod
+                        # selector as enonic-xp) added for exactly this check
+                        # -- see 085-enonic-statefulset.yaml and
+                        # 086-enonic-content-studio-test.yaml bug 9. DNS
+                        # resolves straight to the pod IP, skipping the
+                        # kube-proxy iptables DNAT hop that #2834 showed
+                        # causes the intermittent connection failures.
+                        value: "enonic-xp-direct.{{ enonic_ns }}.svc.cluster.local:8080"
+                      # We drive a REMOTE browser (browserless); downloading
+                      # local browser binaries would add ~300MB and test
+                      # nothing this check cares about.
+                      - name: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
+                        value: "1"
+                      - name: PLAYWRIGHT_SKIP_BROWSER_GC
+                        value: "1"
+                    command: ["sh", "-c"]
+                    args:
+                      - |
+                        set -e
+                        npm init -y >/dev/null 2>&1
+                        npm install --silent --no-audit --no-fund \
+                          playwright-core@{{ playwright_client_version }}
+                        # Node resolves require() from the SCRIPT's own path,
+                        # not from workingDir — copying the script next to
+                        # node_modules is the same fix 401's own test uses and
+                        # documents (NODE_PATH does not cover every resolution
+                        # path; co-locating does).
+                        cp /scripts/content-studio-test.js /work/content-studio-test.js
+                        exec node /work/content-studio-test.js
+                    volumeMounts:
+                      - { name: scripts, mountPath: /scripts }
+                      - { name: work, mountPath: /work }
+                volumes:
+                  - name: scripts
+                    configMap: { name: enonic-content-studio-test }
+                  - name: work
+                    emptyDir: {}
+
+    - name: "3. Wait for the Job to finish"
+      # Waits on the JOB's own conditions, not on attach/stdout — see the
+      # warning in 401-test-browserless-session.yml (PLAN-docs-provisioning-unsafe-test-idiom)
+      # for why `kubectl run --rm -i` cannot be trusted for this.
+      ansible.builtin.shell: |
+        kubectl wait --for=condition=complete job/{{ job_name }} -n {{ enonic_ns }} \
+          --context {{ _target }} --kubeconfig {{ merged_kubeconf_file }} \
+          --timeout={{ job_timeout_s }}s >/dev/null 2>&1 && echo COMPLETE && exit 0
+        kubectl wait --for=condition=failed job/{{ job_name }} -n {{ enonic_ns }} \
+          --context {{ _target }} --kubeconfig {{ merged_kubeconf_file }} \
+          --timeout=10s >/dev/null 2>&1 && echo FAILED && exit 0
+        echo TIMEOUT
+      register: _jobstate
+      changed_when: false
+      failed_when: false
+
+    - name: "4. Collect the Job's output"
+      ansible.builtin.shell: >
+        kubectl logs job/{{ job_name }} -n {{ enonic_ns }}
+        --context {{ _target }} --kubeconfig {{ merged_kubeconf_file }} --tail=200
+      register: _joblog
+      changed_when: false
+      failed_when: false
+      no_log: true   # the Job's own script redacts credentials, but nothing
+                      # here re-checks that — keep this task's own output out
+                      # of ansible's verbose/diff log as a second layer.
+
+    - name: "5. Show what the Content Studio test reported"
+      ansible.builtin.debug:
+        msg: "{{ (_joblog.stdout | default('<no output>')).split('\n') }}"
+
+    - name: "6. A. Admin console loaded under a real browser"
+      ansible.builtin.assert:
+        that: _joblog.stdout is search('A_PASS')
+        fail_msg: >-
+          The admin console did not load under a real, JavaScript-executing
+          browser via browserless, even though curl-based checks
+          (085-test-enonic.yml, Test E) may still pass — curl never executes
+          the page's own JS. Job state: {{ _jobstate.stdout | trim }}.
+        success_msg: "Admin console: loaded and rendered under a real browser."
+
+    - name: "7. B. Content Studio opened and rendered real content"
+      ansible.builtin.assert:
+        that: _joblog.stdout is search('B_PASS')
+        fail_msg: >-
+          Content Studio either did not open when clicked, or opened to a
+          blank/broken page. This is the specific gap a curl-only check cannot
+          see: the server can still answer with "Enonic XP" in the HTML while
+          the client-side app underneath is broken (urb-agents#2809). Job
+          state: {{ _jobstate.stdout | trim }}.
+        success_msg: "Content Studio: opened and rendered real, non-trivial content."
+
+    - name: "8. Overall result"
+      ansible.builtin.assert:
+        that: "_joblog.stdout is search('RESULT: ALL_PASS')"
+        fail_msg: "The Content Studio test did not report ALL_PASS. Job state: {{ _jobstate.stdout | trim }}."
+        success_msg: "Content Studio loads and is interactive on this Enonic XP deployment."
+
+    - name: "9. Clean up the Job and its pods"
+      kubernetes.core.k8s:
+        state: absent
+        api_version: batch/v1
+        kind: Job
+        namespace: "{{ enonic_ns }}"
+        name: "{{ job_name }}"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+        wait: true
+        wait_timeout: 120
+        delete_options:
+          propagationPolicy: Background
+
+    - name: "9.1 Clean up the credential Secret"
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Secret
+        namespace: "{{ enonic_ns }}"
+        name: "{{ job_name }}-creds"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ _target }}"
+
+    - name: "SUMMARY"
+      ansible.builtin.debug:
+        msg:
+          - "A. Admin console loaded under a real browser:   PASS"
+          - "B. Content Studio opened and rendered content:  PASS"
+          - ""
+          - "Driven through browserless (ghcr.io/browserless/chromium:v2.38.1) —"
+          - "a pinned, pooled browser with no first-run UI and no profile"
+          - "persisted between sessions, not a desktop Chrome install."
+          - ""
+          - "This proves Content Studio LOADS AND RENDERS, the one thing"
+          - "085-test-enonic.yml's curl-based checks structurally cannot see."

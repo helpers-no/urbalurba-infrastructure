@@ -48,6 +48,29 @@ kubectl get pods -n enonic
 curl http://enonic.localhost
 ```
 
+### Deep check: Content Studio under a real browser
+
+`./uis verify enonic` only ever curls Enonic — it never runs the admin UI's own
+JavaScript, so a client-side break (a static asset that moved, a broken bundle)
+can pass it while Content Studio itself is unusable. For that:
+
+```bash
+./uis enonic verify-content-studio
+```
+
+Drives a real, pinned Chromium (the [browserless](../automation/browserless.md)
+service) through Enonic's own admin login form (HTTP Basic Auth alone does not
+authenticate the admin app's own session — it only gets a request past Enonic's
+HTTP-layer gate), then finds and opens Content Studio by its visible name and
+asserts it renders real content — not just that curl sees the words "Enonic XP"
+in the HTML. Needs `browserless` deployed too (`./uis deploy browserless`) and
+npm registry egress, which is why it's a separate, explicit command rather than
+part of `verify` or `test-all`.
+
+This check is also what caught that Content Studio was never actually installed
+(see "Content Studio is a separate app" below) — a gap the curl-only `verify`
+check structurally could not see, on any version.
+
 ## Configuration
 
 Enonic XP configuration is in `manifests/085-enonic-config.yaml`. Key settings:
@@ -69,6 +92,24 @@ Enonic XP uses `su` as the superuser account. The password is set via `xp.suPass
 
 Since XP 8, `xp.suPassword` only accepts a `{sha512}`/`{sha256}` hash — plaintext (and the old `md5`/`sha1` hash options) are rejected. The entrypoint hashes `ENONIC_ADMIN_PASSWORD` itself before writing it, so the secret still holds the plain password everywhere else (the test playbook's `curl -u su:<password>` checks, manual troubleshooting below).
 
+### Content Studio is a separate app, not bundled in the image
+
+The `enonic/xp` image ships only the core admin tools (Dashboard, Applications,
+Users) — Content Studio (github.com/enonic/app-contentstudio) is a separate
+application that has to be installed for the editorial UI to exist at all. UIS
+never did this, on any version, until `urb-agents#2809` — the gap went
+unnoticed because `085-test-enonic.yml`'s curl-only check only ever looks for
+the words "Enonic XP" in the response, which a bare install without Content
+Studio also satisfies.
+
+An `install-content-studio` initContainer in `085-enonic-statefulset.yaml`
+downloads the pinned Content Studio jar from `repo.enonic.com` (Enonic's own
+public artifact repo) into `$XP_HOME/deploy` — the same PVC-backed directory
+as the rest of `$XP_HOME`, so this only runs once; a pod restart finds the jar
+already there and skips the download. Bump `CONTENT_STUDIO_VERSION` in that
+initContainer's `env:` to upgrade it; it tracks XP major versions independently
+(Content Studio 6.x targets XP 8).
+
 ### Secrets
 
 | Variable | Source | Purpose |
@@ -85,6 +126,8 @@ Since XP 8, `xp.suPassword` only accepts a `{sha512}`/`{sha256}` hash — plaint
 | `ansible/playbooks/085-setup-enonic.yml` | Deployment playbook |
 | `ansible/playbooks/085-remove-enonic.yml` | Removal playbook |
 | `ansible/playbooks/085-test-enonic.yml` | E2E verification (6 tests) |
+| `manifests/086-enonic-content-studio-test.yaml` | ConfigMap: the Content Studio browser-check script |
+| `ansible/playbooks/086-test-enonic-content-studio.yml` | Deep verification: Content Studio under a real browser |
 
 ## Undeploy
 

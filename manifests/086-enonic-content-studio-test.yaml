@@ -1,0 +1,664 @@
+# 086-enonic-content-studio-test.yaml
+#
+# The script behind `./uis enonic verify-content-studio`.
+#
+# WHY THIS EXISTS SEPARATELY FROM 085-test-enonic.yml
+#
+# The fast verify (085) proves Enonic ANSWERS: curl with -L and -u su:<password>
+# sees the string "Enonic XP" somewhere in the HTML of /admin and of
+# enonic.localhost. That is a one-shot GET — no JavaScript runs, nothing is
+# clicked, nothing is read back from a live DOM.
+#
+# "The HTML contains the words Enonic XP" is not "Content Studio loads and is
+# interactive" (urb-agents#2809). Content Studio is a client-side app: its own
+# JS has to execute, its own static assets have to resolve, and its own UI has
+# to render real content — any of which can fail while the server-rendered
+# shell HTML still says "Enonic XP" and curl still reports success. That gap is
+# exactly what sent this to a real, driveable browser instead of another curl.
+#
+# WHY BROWSERLESS, NOT A NEW PINNED-CHROME CONTAINER
+#
+# urb-agents#2809 asked for "a real browser engine... a pinned browser build,
+# with first-run telemetry/component-update/network calls disabled or
+# sandboxed" — which is precisely what the `browserless` UIS service already
+# is (PLAN-service-browserless-001-deploy): a pinned, pooled Chromium
+# (ghcr.io/browserless/chromium:v2.38.1) built for exactly this, with no
+# first-run UI, no component updater phoning home, and no profile persisted
+# between sessions. That is also what made the live-person browser check on
+# imac's own desktop Chrome unreliable in the first place — a leaky Linux Mint
+# Chrome install with slow external DNS stalling on first-run chatter that no
+# combination of flags on THAT install fully suppressed (urb-agents#2809's own
+# diagnosis). Reusing browserless, already proven in-cluster via
+# 401-browserless-session-test.yaml, is the "do not invent ground in a proven
+# reference" path, not a new container to pin and maintain.
+#
+# This is kept out of 085-test-enonic.yml and out of `test-all`, same reasoning
+# as 401: it installs npm packages at run time (needs npm registry egress) AND
+# it depends on a SECOND service (browserless) being deployed, which none of
+# UIS's other per-service verifies do. Folding either into the fast path would
+# make `test-all` — and plain `./uis deploy enonic` — fail for reasons that
+# have nothing to do with Enonic.
+#
+# TWO BUGS FOUND BY ops's FIRST RUN ON proxmox-test (urb-agents#2809), FIXED HERE
+#
+# 1. httpCredentials (HTTP Basic Auth) does not log a browser into the admin
+#    SPA's own session. ops confirmed directly with curl: `curl -u su:<pw>
+#    .../admin` returns HTTP 200, but the BODY is still the static login FORM,
+#    not the authenticated shell — true on both 7.x and 8.x, so this was never
+#    specific to the 8.1.4 bump. Basic Auth gets a request past whatever HTTP-
+#    layer gate sits in front of /admin; it does not fill in the SPA's own
+#    login form, which is a separate, client-side, cookie-based session. Fixed
+#    by actually driving that form: after the page loads, if a password field
+#    is visible, fill it (and the field before it) with su/the real password
+#    and submit, the same way a person would, before looking for Content
+#    Studio. Login still found this way, not by a guessed field id/selector —
+#    Enonic's own admin-login markup is not stable across versions either, so
+#    this locates the ONLY password field on the page and the text/email field
+#    immediately before it, exactly the "find by role, not by guessed
+#    structure" approach already used for the Content Studio tile itself.
+#
+# 2. `page.goto()` to the admin console failed outright with
+#    net::ERR_CONNECTION_REFUSED in 2 of ops's 3 runs. ops ruled out the
+#    cluster: 10 back-to-back curls from browserless's own node, and a curl
+#    run from inside the browserless pod itself, both hit Enonic instantly and
+#    consistently every time (401 without auth, 200 with) — no DNS flakiness,
+#    no CoreDNS restarts, no service problem. That isolates it to Chrome's own
+#    network stack on a freshly-connected browserless session, which is a
+#    known class of transient failure in pooled/pre-warmed headless Chrome (the
+#    browser process accepts the CDP/Playwright connection before its own
+#    network service has finished initializing a fresh session's sockets).
+#    Fixed with a bounded retry around the FIRST navigation only (3 attempts,
+#    short backoff) — if this were a real connectivity problem the retries
+#    would just fail three times instead of one, so it costs nothing on a
+#    genuine outage and absorbs the transient race ops actually saw.
+#
+# TWO MORE BUGS FOUND ONCE CONTENT STUDIO WAS ACTUALLY INSTALLED (see
+# 085-enonic-statefulset.yaml), BOTH FIXED HERE
+#
+# 3. The login submit button stayed disabled the full 30s in 3/3 Job runs,
+#    despite both fields being filled — but NOT in ops's direct runs of the
+#    identical script against the same cluster, which rules out a solid bug
+#    and points at a race. `fill()` sets a field's value via the native
+#    setter and fires one input/change pair; a component that gates its
+#    enabled state on actual keystrokes can miss that signal depending on
+#    timing. Fixed by using `pressSequentially()` for both fields — dispatches
+#    a real keydown/input/keyup per character, same as a person typing.
+#
+# 4. Once login genuinely worked, the Content Studio tile was found and
+#    confirmed visible/enabled/stable, but the click itself timed out:
+#    Enonic's own hover-driven nav chrome (`<xp-menu>`) sat on top of it and
+#    kept intercepting pointer events for the whole timeout, even after
+#    visually fading. That overlay only exists because a synthetic click has
+#    no mouse travel — a real user's pointer would already be elsewhere by
+#    then. Fixed by moving the mouse onto the tile first (giving whatever
+#    hover/mouseleave logic collapses the menu a chance to fire), then
+#    falling back to a forced click, logged, if an overlay still intercepts.
+#
+# 5. ANOTHER BUG THIS ROUND'S OWN FIX (4) INTRODUCED, FOUND BY ops's NEXT RUN
+#
+#    Once login and the click both worked, `waitForLoadState` started failing
+#    with "Target page, context or browser has been closed" — reproducibly,
+#    2/2. Cause: the popup-detection wait was a fixed 10s timeout that starts
+#    ticking BEFORE the click, but the click flow above (a plain attempt plus
+#    the overlay fallback) can itself take up to ~20s — so the popup promise
+#    could time out and resolve to null before we ever looked at it, even
+#    though Enonic's admin tools are documented as always opening in their
+#    own tab (so "no popup" should never really happen here). Falling back to
+#    the original page then failed, because that launcher page closes itself
+#    once it hands off to the tool's tab — the exact case a missed popup
+#    wrongly treats as "same tab". Fixed by sizing the popup wait past the
+#    click flow's own worst case, and by checking which of {popup, page} is
+#    actually still open before using either.
+#
+# 6. ANOTHER SELF-INFLICTED REGRESSION, FOUND BY ops's NEXT RUN
+#
+#    Bug 3's fix (pressSequentially) regressed back to a disabled-button
+#    A_FAIL. Cause: that same commit also added an unjustified `{ timeout:
+#    15000 }` on the submit click, half of Playwright's own 30s default that
+#    every working round had actually relied on — and pressSequentially
+#    types slower than fill() by design, so it needed MORE margin, not less.
+#    Fixed by dropping the override.
+#
+# 7. STILL BLANK AFTER ALL OF THE ABOVE — A GENUINE SHADOW-DOM BLIND SPOT
+#
+#    With login and the click both finally solid, ops saw a reproducible,
+#    exact "0 chars" body on two separate fresh-pod runs (not a small or
+#    varying count, which argues against a load-timing near-miss). This
+#    admin UI uses real shadow-DOM custom elements (<xp-menu>, seen directly
+#    by ops) — `document.body.innerText` cannot see text rendered inside a
+#    shadow root at all, so a fully-loaded, fully-interactive Content Studio
+#    would read back as empty through that check regardless of timing. Fixed
+#    by walking shadow roots when collecting body text, plus a small settle
+#    margin after `networkidle` (which only means the network went quiet, not
+#    that client-side mounting finished) and richer diagnostics (element/
+#    shadow-root counts, HTML length, readyState) on a failure that still
+#    comes back blank, so a next occurrence explains itself instead of
+#    repeating the same bare "blank" result a third time.
+#
+# 8. THE LOGIN-BUTTON RACE (bug 3) RECURRED ON FRESH PODS TOO — NOT JUST
+#    STALE-POD STATE AFTER ALL; MADE SELF-DIAGNOSING INSTEAD OF GUESSED AT AGAIN
+#
+#    ops restarted both pods (confirming bug 3/6's "accumulated state"
+#    theory) and got 3 clean login passes — but a later batch of runs on
+#    those SAME freshly-restarted pods hit the disabled-button symptom again,
+#    twice, with identical code and inputs. So pod staleness was not the
+#    (whole) explanation either; this is a genuine intermittent condition,
+#    cause still unknown. Rather than guess at a fourth tweak with no new
+#    information, the login step now collects console errors, page errors,
+#    and failed network requests from the moment the page is created, and —
+#    only if the submit button still never becomes enabled — reports those
+#    plus the button's own `disabled` attribute and both fields' actual
+#    typed lengths (never the password value itself) in the failure, so
+#    whatever is really gating that button has a chance to show itself
+#    directly instead of needing another round of blind hypotheses.
+#
+# 9. ROOT CAUSE OF THE WHOLE REMAINING ~20% FAILURE RATE: NOT ENONIC, NOT THIS
+#    SCRIPT — A HOST-KERNEL CONNTRACK RACE ON THE SERVICE'S iptables DNAT PATH
+#
+#    The diagnostics from bug 8 (urb-agents#2830) gave ops something concrete
+#    to chase instead of another guess: every failure traced back to
+#    ERR_CONNECTION_REFUSED against ENONIC_HOST specifically. A string of
+#    controlled experiments (urb-agents#2831/#2832/#2833/#2834) ruled out, in
+#    order: Enonic itself (CPU/memory/restarts/probe latency all clean
+#    through the exact failure windows), a cluster node with a known flaky
+#    history (fixed via a nodeAffinity preference on the browserless
+#    Deployment, kept as harmless defense-in-depth, but co-locating
+#    browserless with Enonic on a healthy node reproduced the identical
+#    failure rate — so that wasn't the dominant cause either), and finally
+#    isolated it cleanly: hitting Enonic's pod IP directly (bypassing the
+#    Service's ClusterIP/iptables DNAT) scored 1158/1158 clean, while the
+#    Service DNS name scored 48 failures in the same 1158-sample window, in
+#    bursts — and the node's conntrack `clash_resolve` counter climbed ~30/sec
+#    sustained on one core throughout. That is a real kernel-level race
+#    (iptables mode, confirmed, not ipvs) on repeated rapid connections to the
+#    same Service:port from the same client pod — exactly what a browser
+#    loading an admin SPA's many resources in quick succession does, and
+#    exactly what is NOT fixable from a Kubernetes manifest or from Enonic's
+#    own config. Nothing here is a bug in Content Studio, the 8.1.4 upgrade,
+#    or this test.
+#
+#    Given a confirmed, bounded, purely transient host-network failure mode —
+#    not an unknown — the standard answer is to retry the affected step, not
+#    to keep chasing it as if it were a correctness bug. The whole check (both
+#    A and B, from a fresh browser context) now retries up to 3 attempts
+#    total, but ONLY when the failure text matches signatures this
+#    investigation actually confirmed or strongly correlated with the same
+#    conntrack race (ERR_CONNECTION_REFUSED itself; "already closed"/"has
+#    been closed", which is what a popup/page looks like when the connection
+#    serving it drops mid-flight; "Execution context was destroyed", the same
+#    thing mid-navigation). A genuine content/rendering problem — Content Studio
+#    actually blank, admin console not rendering Enonic content at all — is
+#    NOT in that list and still fails on the first attempt: this retries a
+#    known transient infra hiccup, it does not blanket-retry everything.
+#
+#    ops then ran it for real (urb-agents#2840): the retry fired correctly on
+#    all 30 attempts across 10 runs, matching one of the three signatures
+#    every single time with zero false positives — but the pass rate didn't
+#    move, 0/10. Cause: 3 retries with no gap between them land back-to-back
+#    in "seconds to low minutes", while the conntrack sampling from the root-
+#    cause round (urb-agents#2834) showed these failures cluster densely
+#    within roughly one-minute windows, not as flat background noise. A tight
+#    retry loop can land entirely inside one such window and fail the same
+#    way three times. Added a fixed `RETRY_BACKOFF_MS` (45s) pause between
+#    attempts, sized to roughly that window width, so a retry has a real shot
+#    at landing in a different one instead of the same one — not a timing
+#    guess from nowhere, a number chosen from the one piece of evidence that
+#    actually describes the failure's shape over time.
+#
+#    ops ran that too (urb-agents#2846): still only 1/10 clean, no real
+#    improvement over the unspaced retry's 0/10. The retry mechanism itself
+#    stayed flawless (correct signature matches, no false positives/negatives
+#    on the signatures it knows), but once the burst window opened within a
+#    run, it was still open 90-135s later — the span a full 3-attempt/45s
+#    run covers — so the backoff was still shorter than the burst. ops also
+#    caught a couple of failures with no ERR_CONNECTION_REFUSED/"closed" text
+#    at all (plain `locator.waitFor`/`locator.click` timeouts) that correctly
+#    did not retry under the current signature list, but are likely the same
+#    underlying race manifesting as a silent hang instead of an explicit
+#    error.
+#
+#    Retrying with more spacing was never going to reliably beat a burst
+#    whose length is itself unknown and apparently > 135s sometimes. #2834
+#    already proved the actual fix: going straight to Enonic's pod IP skips
+#    the Service's ClusterIP/iptables DNAT hop entirely and was 1158/1158
+#    clean. ENONIC_HOST now points at `enonic-xp-direct`, a headless Service
+#    (see 085-enonic-statefulset.yaml) with the same pod selector as the
+#    regular `enonic-xp` ClusterIP Service — DNS on that name resolves
+#    straight to the pod's IP, so there is no VIP and no iptables DNAT for
+#    this check's traffic to race on. The regular `enonic-xp` Service is
+#    untouched for every other client (ingress included). The retry loop
+#    above stays in place as defense-in-depth for other, unrelated transient
+#    blips (e.g. a pod restart mid-test) — it's just no longer the thing
+#    carrying the weight of this specific root cause.
+#
+#    ops hit one more wrinkle shipping that (urb-agents#2848): the headless
+#    Service only existed in git until a task was added to actually apply it
+#    (fixed, see ansible/playbooks/086-test-enonic-content-studio.yml task
+#    "0.11"). Once that landed, ops ran it for real (urb-agents#2852): check
+#    A (admin login) now passes every single run, no connectivity error
+#    anywhere — the headless Service genuinely does route around the
+#    conntrack race. But check B (this Content Studio render) then failed
+#    EVERY run, 9/9, consistently at `csPage.waitForLoadState` with "Target
+#    page, context or browser has been closed" — a different, 100%-
+#    consistent symptom, not the old intermittent one.
+#
+#    Root cause: browserless's own server-side `TIMEOUT` env var
+#    (manifests/400-browserless-deployment.yaml), a hard cap on a whole
+#    session's lifetime regardless of what the client is still doing, was
+#    60s — comfortably smaller than this check's own realistic sequential
+#    wait budget for ONE attempt (connect + goto + login + admin-console
+#    load + the overlay-click retry + popup wait + Content Studio's own
+#    load wait). That cap was always too low for this specific check; it
+#    was masked before because a fast ERR_CONNECTION_REFUSED on attempt 1
+#    (the conntrack race) triggered a retry that opened a brand-new session
+#    with its own fresh 60s clock — effectively "accidentally" resetting the
+#    budget just often enough to pass sometimes. With the connectivity layer
+#    fixed, nothing fails fast anymore, so every attempt instead ran the
+#    full slow path and hit the same 60s wall every time. Raised to 180s —
+#    see that file's own comment for the reasoning.
+#
+#    ops ran that too (urb-agents#2863): yet another layer, 0/9 again, but
+#    this one didn't even trigger a retry — a plain, single-attempt
+#    `page.waitForLoadState: Timeout 60000ms exceeded` on
+#    `csPage.waitForLoadState('networkidle', ...)`, every run, at exactly
+#    the same 60000ms wall. That exact-every-time shape is what a condition
+#    that structurally never becomes true looks like, not a slow one:
+#    Content Studio is a live content editor and plausibly keeps some
+#    connection open (websocket/long-poll) for real-time sync, so
+#    "no network activity for 500ms" never happens on that page — no
+#    timeout increase was ever going to fix it, same lesson as the
+#    browserless TIMEOUT round just above. Switched that one wait to
+#    `'load'` (the popup's own page-load event, unrelated to any later
+#    persistent connection); the actual pass/fail signal was never this
+#    wait anyway, it's the shadow-DOM content check a few lines below it.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: enonic-content-studio-test
+  namespace: enonic
+  labels:
+    app: enonic-xp
+    role: verify
+data:
+  content-studio-test.js: |
+    // Two checks against a DEPLOYED Enonic XP, driven through browserless:
+    //   A. The admin console itself loads under a real browser (su Basic auth,
+    //      same credential as curl test E in 085-test-enonic.yml, but this
+    //      time JavaScript actually runs).
+    //   B. Content Studio specifically opens (found by its own visible name —
+    //      not a hardcoded tool URL, which Enonic's own docs say has changed
+    //      shape across versions) and renders real, non-trivial content.
+    //
+    // B is the one that actually answers urb-agents#2809: A alone would still
+    // pass against a shell that serves the login page HTML but whose Content
+    // Studio app is blank or broken underneath it.
+    'use strict';
+
+    const HOST          = process.env.BROWSERLESS_HOST || 'browserless.browser.svc.cluster.local:3000';
+    const TOKEN         = process.env.BROWSERLESS_TOKEN;
+    const ENONIC_HOST   = process.env.ENONIC_HOST || 'enonic-xp.enonic.svc.cluster.local:8080';
+    const SU_PASSWORD   = process.env.SU_PASSWORD;
+    const PW_WS         = 'ws://' + HOST + '/chromium/playwright?token=' + TOKEN;
+
+    // Both the browserless token and the su password are credentials, and
+    // either can land in an error message (a failed goto() echoes the URL it
+    // tried; a browser context's own description can echo httpCredentials).
+    // Redact both before anything reaches a log line — browserless's own
+    // session test was built this way after the tester found a real instance
+    // of a credential reaching pod logs (urb-agents, 401-browserless-session-test.yaml).
+    const redact = (v) => {
+      let s = (v && v.message) ? v.message : String(v);
+      if (TOKEN)       s = s.split(TOKEN).join('***REDACTED***');
+      if (SU_PASSWORD) s = s.split(SU_PASSWORD).join('***REDACTED***');
+      return s;
+    };
+
+    // Populated per attempt by fail() below, inspected after each attempt to
+    // decide whether a known-transient signature (see header comment, bug 9)
+    // justifies a retry rather than reporting failure outright.
+    let attemptErrors = [];
+    const RETRYABLE_SIGNATURE = /ERR_CONNECTION_REFUSED|already closed|has been closed|Execution context was destroyed/i;
+    const MAX_ATTEMPTS = 3;
+    // ops's real-world test of this retry (urb-agents#2809, urb-agents#2840): the
+    // signature matching and retry both fired correctly on every one of 30
+    // attempts across 10 runs, but the pass rate didn't move, because all 3
+    // attempts land back-to-back in "seconds to low minutes" — and #2834's own
+    // conntrack sampling showed these failures cluster densely within ~1-minute
+    // windows (7-of-N, 7-of-N, 6-of-N samples failing inside single one-minute
+    // bins), not as isolated one-off blips. Three retries with no gap between
+    // them can land entirely inside one such window and all fail the same way.
+    // A fixed pause between attempts, sized to roughly that bin width, gives a
+    // retry a real chance to land in a different window instead of the same one.
+    const RETRY_BACKOFF_MS = 45000;
+
+    const fail = (label, err) => {
+      const msg = redact(err);
+      console.log(label + '_FAIL ' + msg);
+      attemptErrors.push(msg);
+      process.exitCode = 1;
+    };
+
+    // A fresh browserless session's first navigation occasionally fails with
+    // ERR_CONNECTION_REFUSED even though the service is healthy (see header
+    // comment, bug 2) — retry only this first goto, bounded, so a genuine
+    // outage still fails after the same 3 attempts instead of hanging.
+    async function gotoWithRetry(page, url, attempts = 3) {
+      let lastErr;
+      for (let i = 1; i <= attempts; i++) {
+        try {
+          await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+          return;
+        } catch (e) {
+          lastErr = e;
+          if (i < attempts) await new Promise((r) => setTimeout(r, 2000 * i));
+        }
+      }
+      throw lastErr;
+    }
+
+    // httpCredentials (HTTP Basic Auth) gets a request past any HTTP-layer
+    // gate in front of /admin; it does not log the browser into the admin
+    // SPA's own client-side session (see header comment, bug 1) — that needs
+    // the SPA's own login form actually filled in and submitted, the same as
+    // a person would. Found by role (the page's one password field, and the
+    // text/email field immediately before it), not by a guessed id/selector,
+    // since that markup is exactly as unstable across versions as the admin
+    // tool URLs this check already avoids hardcoding elsewhere.
+    async function loginIfNeeded(page, diag) {
+      const password = page.locator('input[type="password"]').first();
+      const present = await password.isVisible({ timeout: 10000 }).catch(() => false);
+      if (!present) {
+        console.log('A_INFO no login form visible — session already authenticated');
+        return;
+      }
+      const username = page.locator(
+        'input[type="text"], input[type="email"], input:not([type])'
+      ).first();
+      // pressSequentially, not fill(): ops's first re-run (urb-agents#2809)
+      // saw the submit button stay disabled the full 30s despite both fields
+      // being filled — reproducible in the real Job, not in a direct run of
+      // the identical script, which points at a race rather than a solid
+      // bug. fill() sets the value via the native setter and fires one
+      // input/change pair; a component that gates its enabled state on
+      // actual keystrokes (common for XP's own web-component inputs) can
+      // miss that. pressSequentially dispatches a real keydown/input/keyup
+      // per character, the same signal a person's typing produces, which
+      // costs nothing when a component DOES react to fill() and fixes it
+      // when it doesn't.
+      await username.pressSequentially('su', { delay: 20 });
+      await password.pressSequentially(SU_PASSWORD, { delay: 20 });
+
+      const submit = page.locator('button[type="submit"], input[type="submit"]').first();
+      if (await submit.isVisible({ timeout: 2000 }).catch(() => false)) {
+        try {
+          // No explicit timeout here — Playwright's own default (30s) is
+          // what every prior round actually succeeded under. A tighter 15s,
+          // introduced incidentally alongside pressSequentially() above with
+          // no real reason to shrink it, reproducibly starved the button's
+          // own validation of margin it had relied on (ops's 5th run,
+          // urb-agents#2809) — pressSequentially types slower than fill() by
+          // design, so it needs AT LEAST as much headroom as before, not
+          // less.
+          await submit.click();
+        } catch (e) {
+          // ops has now seen this button stay disabled for the FULL 30s
+          // timeout on some runs and not others, with identical inputs
+          // against the identical pod, and restarting both pods did not
+          // reliably clear it (urb-agents#2809) — so this is not simply
+          // "stale pod state" either. Rather than guess at a fourth timing
+          // tweak with no new information, capture what could explain a
+          // button staying disabled for reasons that have nothing to do
+          // with our typing at all — e.g. a stuck background request the
+          // form is waiting on — so the NEXT occurrence is self-explanatory.
+          const disabledAttr = await submit.getAttribute('disabled').catch(() => 'unknown');
+          const usernameLen = await username.inputValue().then((v) => v.length).catch(() => -1);
+          const passwordLen = await password.inputValue().then((v) => v.length).catch(() => -1);
+          throw new Error(
+            'login submit button never became enabled: ' + redact(e) + ' diag=' + JSON.stringify({
+              disabledAttr: disabledAttr,
+              usernameFieldLen: usernameLen,
+              passwordFieldLen: passwordLen,
+              recentConsoleErrors: diag.consoleErrors.slice(-10),
+              recentFailedRequests: diag.failedRequests.slice(-10),
+            })
+          );
+        }
+      } else {
+        await password.press('Enter');
+      }
+      await page.waitForLoadState('networkidle', { timeout: 30000 });
+    }
+
+    async function checkAdminConsole(context) {
+      try {
+        const page = await context.newPage();
+        // Collected from page creation onward so a login failure can show
+        // what the page itself saw go wrong, not just that the button never
+        // enabled — a stuck/failed background request the form is gated on
+        // would show up here instead of needing a fifth blind guess.
+        const diag = { consoleErrors: [], failedRequests: [] };
+        page.on('console', (msg) => {
+          if (msg.type() === 'error') diag.consoleErrors.push(redact(msg.text()));
+        });
+        page.on('pageerror', (err) => diag.consoleErrors.push('pageerror: ' + redact(err)));
+        page.on('requestfailed', (req) => {
+          const f = req.failure();
+          diag.failedRequests.push(redact(req.url()) + ' :: ' + redact(f ? f.errorText : 'unknown'));
+        });
+        await gotoWithRetry(page, 'http://' + ENONIC_HOST + '/admin');
+        await loginIfNeeded(page, diag);
+        const title = await page.title();
+        const body = await page.evaluate(() => (document.body ? document.body.innerText : ''));
+        if (!/enonic/i.test(title) && !/enonic/i.test(body)) {
+          throw new Error('admin console did not render Enonic XP content; title=' + JSON.stringify(title));
+        }
+        console.log('A_PASS admin console loaded and authenticated under a real browser (title: ' + JSON.stringify(title) + ')');
+        return page;
+      } catch (e) {
+        fail('A', e);
+        return null;
+      }
+    }
+
+    async function checkContentStudio(page) {
+      if (!page) {
+        console.log('B_SKIP admin console check A did not produce a usable page');
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        // Found by visible name, not by a guessed tool URL: Enonic's own docs
+        // give TWO different admin-tool URL patterns across versions
+        // (/admin/tool/<name> vs /admin/<app>:<tool>), so hardcoding one is
+        // exactly the kind of thing that silently breaks on the next bump —
+        // the same failure class this whole check exists to catch.
+        const csLocator = page.getByText(/content studio/i).first();
+        await csLocator.waitFor({ state: 'visible', timeout: 30000 });
+
+        // ops reproduced a real click-interception (urb-agents#2809): a
+        // hover-driven nav web component (<xp-menu>) sits over the tile and
+        // keeps catching pointer events for the whole click timeout, even
+        // after it visually fades. That overlay only exists because a real
+        // user's mouse would be somewhere else by now and a synthetic click
+        // has no travel — so move the pointer onto the tile first, giving
+        // whatever mouseleave/hover logic collapses the menu a chance to
+        // fire the way it would for a person, before attempting the click.
+        const box = await csLocator.boundingBox();
+        if (box) {
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.waitForTimeout(500);
+        }
+
+        // The tool launcher may open Content Studio in the same tab or in a
+        // new one — Enonic's admin tools are documented as each opening in
+        // its own browser tab, so a popup is the expected case, not a maybe.
+        // Bug (urb-agents#2809, ops's 4th run): this popup-wait used a fixed
+        // 10s timeout that started ticking BEFORE the click, while the click
+        // itself (plain attempt + the overlay fallback below) can take up to
+        // ~20s — so the popup promise could, and reproducibly did, time out
+        // and resolve null before we ever got to look at it, well before any
+        // popup was actually missing. Falling back to `page` then failed
+        // with "Target page... has been closed", because Enonic's launcher
+        // page closes itself once it has handed off to the tool's own tab —
+        // exactly the scenario "no popup" is NOT supposed to mean. Sized
+        // generously past the worst case of the click flow below instead.
+        const context = page.context();
+        const popupPromise = context.waitForEvent('page', { timeout: 40000 }).catch(() => null);
+        try {
+          await csLocator.click({ timeout: 10000 });
+        } catch (e) {
+          // ops confirmed the tile itself is visible/enabled/stable — only a
+          // decorative overlay is in the way, not a real modal blocking a
+          // genuine interaction. Force past chrome that isn't what this
+          // check exists to validate, rather than fail on it; logged so a
+          // run that needed this is visible, not silently identical to one
+          // that didn't.
+          console.log('B_INFO plain click was intercepted by an overlay, forcing past it: ' + redact(e));
+          await csLocator.click({ force: true, timeout: 10000 });
+        }
+        const popup = await popupPromise;
+
+        // Prefer a real, still-open popup (the documented case); fall back
+        // to the original page only if it is itself still open — surfacing
+        // a clear diagnosis instead of a bare "closed" error if neither is.
+        let csPage = null;
+        if (popup && !popup.isClosed()) {
+          csPage = popup;
+        } else if (!page.isClosed()) {
+          csPage = page;
+        } else {
+          throw new Error(
+            'both the admin page and any popup it opened were already closed after the ' +
+            'Content Studio click (popup seen: ' + !!popup + ')'
+          );
+        }
+        // NOT 'networkidle' — ops hit this for real (urb-agents#2809/#2863):
+        // Content Studio is a live content editor, and it keeps some
+        // connection open (websocket/long-poll) for real-time sync, so
+        // "no network activity for 500ms" never becomes true here. Every
+        // run failed at the exact same 60000ms wall, 9/9, which is what a
+        // structurally-unsatisfiable wait condition looks like, not a slow
+        // one — no timeout increase was ever going to fix it. 'load' only
+        // needs the popup's own page-load event, which a normal SPA bundle
+        // fires regardless of any later persistent connection; the real
+        // pass/fail signal is the shadow-DOM content check a few lines
+        // below anyway, not this wait.
+        await csPage.waitForLoadState('load', { timeout: 30000 });
+        // The load event firing is not the same as a client-side app having
+        // finished mounting (ops saw a reproducible "0 chars" body,
+        // urb-agents#2809) — a short, cheap settle margin on top.
+        await csPage.waitForTimeout(2000);
+
+        const csTitle = await csPage.title();
+        // document.body.innerText does not see text rendered inside a shadow
+        // root — and this admin UI genuinely uses shadow-DOM custom elements
+        // (<xp-menu> is a real one, seen directly by ops). A consistent,
+        // exact "0 chars" rather than a small/varying count across ops's
+        // runs reads like exactly that blind spot, not a load-timing miss,
+        // so walk shadow roots too instead of guessing it's just slow.
+        const csBody = await csPage.evaluate(() => {
+          function deepText(node) {
+            if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
+            let text = '';
+            if (node.shadowRoot) text += deepText(node.shadowRoot);
+            const children = node.childNodes || [];
+            for (let i = 0; i < children.length; i++) text += deepText(children[i]);
+            return text;
+          }
+          return document.body ? deepText(document.body) : '';
+        });
+
+        if (!/content studio/i.test(csTitle) && !/content studio/i.test(csBody)) {
+          throw new Error(
+            'Content Studio was clicked but the resulting page shows no sign of it having loaded; ' +
+            'title=' + JSON.stringify(csTitle) + ' bodyChars=' + csBody.length
+          );
+        }
+        // A real app shell renders more than a blank page or a bare error
+        // string. This is the check that would have caught 7.x/8.x static
+        // asset paths moving (confirmed NOT the case here by a separate curl
+        // check, urb-agents#2799) rendering a blank Content Studio.
+        if (csBody.trim().length < 20) {
+          // Still blank even through shadow DOM and after the settle wait —
+          // gather enough to explain why on the next report instead of
+          // repeating the same unexplained "blank" result a third time.
+          const diag = await csPage.evaluate(() => {
+            const all = document.querySelectorAll('*');
+            let shadowRootCount = 0;
+            all.forEach((el) => { if (el.shadowRoot) shadowRootCount++; });
+            return {
+              elementCount: all.length,
+              shadowRootCount: shadowRootCount,
+              htmlLength: document.documentElement ? document.documentElement.outerHTML.length : 0,
+              readyState: document.readyState,
+              url: location.href,
+            };
+          }).catch((e) => ({ diagError: redact(e) }));
+          throw new Error(
+            'Content Studio page rendered almost no visible text (' + csBody.length +
+            ' chars, deep-text including shadow DOM) — looks blank, not interactive. diag=' +
+            JSON.stringify(diag)
+          );
+        }
+        console.log(
+          'B_PASS Content Studio opened and rendered (title: ' + JSON.stringify(csTitle) +
+          ', ' + csBody.length + ' chars of body text, ' + (csPage === popup ? 'new tab' : 'same tab') + ')'
+        );
+      } catch (e) {
+        fail('B', e);
+      }
+    }
+
+    (async () => {
+      if (!TOKEN)       { console.log('SETUP_FAIL BROWSERLESS_TOKEN is empty'); console.log('RESULT: FAIL'); process.exit(1); }
+      if (!SU_PASSWORD) { console.log('SETUP_FAIL SU_PASSWORD is empty');       console.log('RESULT: FAIL'); process.exit(1); }
+
+      // Up to MAX_ATTEMPTS full, fresh-context attempts — see header comment,
+      // bug 9. Each attempt starts clean (process.exitCode and attemptErrors
+      // reset) so a later successful attempt reports a plain pass, with the
+      // earlier transient failure(s) visible only as RETRY log lines, not as
+      // a false FAIL in the final result.
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        process.exitCode = 0;
+        attemptErrors = [];
+        let browser;
+        try {
+          const { chromium } = require('playwright-core');
+          browser = await chromium.connect(PW_WS, { timeout: 60000 });
+          const context = await browser.newContext({
+            httpCredentials: { username: 'su', password: SU_PASSWORD },
+          });
+          try {
+            const page = await checkAdminConsole(context);
+            await checkContentStudio(page);
+          } finally {
+            try { await context.close(); } catch (_) {}
+          }
+        } catch (e) {
+          // Belt and braces, same as 401-browserless-session-test.yaml: no
+          // path may exit without a RESULT line, because the playbook's
+          // verdict is parsed from it.
+          fail('UNEXPECTED', e);
+        } finally {
+          if (browser) { try { await browser.close(); } catch (_) {} }
+        }
+
+        if (!process.exitCode) break;
+
+        const retryable = attemptErrors.some((m) => RETRYABLE_SIGNATURE.test(m));
+        if (retryable && attempt < MAX_ATTEMPTS) {
+          console.log(
+            'RETRY attempt ' + attempt + '/' + MAX_ATTEMPTS +
+            ' failed with a known-transient signature (urb-agents#2809 bug 9), waiting ' +
+            (RETRY_BACKOFF_MS / 1000) + 's then retrying: ' + attemptErrors.join(' | ')
+          );
+          await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS));
+          continue;
+        }
+        break;
+      }
+
+      console.log(process.exitCode ? 'RESULT: FAIL' : 'RESULT: ALL_PASS');
+      process.exit(process.exitCode || 0);
+    })();

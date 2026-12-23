@@ -70,6 +70,44 @@ spec:
         app: enonic-xp
     spec:
       serviceAccountName: enonic-xp
+      # Content Studio is NOT bundled in the enonic/xp image — it is a separate
+      # application (github.com/enonic/app-contentstudio) that has to be
+      # dropped into $XP_HOME/deploy for XP to auto-install it. UIS never did
+      # this on any version, including the 7.16.2 pin before urb-agents#2798 —
+      # the gap just went unnoticed because the old curl-only check
+      # (085-test-enonic.yml) only ever looked for the words "Enonic XP" in
+      # the response, which a bare install without Content Studio also
+      # satisfies. The new browser check (urb-agents#2809,
+      # 086-test-enonic-content-studio.yml) looks for Content Studio by name
+      # and correctly caught this as a real, pre-existing gap. $XP_HOME/deploy
+      # is on the same PVC as the rest of $XP_HOME (see the StatefulSet
+      # comment below), so this only downloads once — a restart finds the jar
+      # already there and skips it.
+      initContainers:
+        - name: install-content-studio
+          image: curlimages/curl:latest
+          env:
+            - name: CONTENT_STUDIO_VERSION
+              value: "6.1.2"
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              DEPLOY_DIR="/enonic-xp/home/deploy"
+              JAR="contentstudio-${CONTENT_STUDIO_VERSION}.jar"
+              mkdir -p "$DEPLOY_DIR"
+              if [ -f "$DEPLOY_DIR/$JAR" ]; then
+                echo "Content Studio ${CONTENT_STUDIO_VERSION} already present in $DEPLOY_DIR, skipping download"
+                exit 0
+              fi
+              echo "Downloading Content Studio ${CONTENT_STUDIO_VERSION} from repo.enonic.com..."
+              curl -fsSL -o "$DEPLOY_DIR/$JAR.tmp" \
+                "https://repo.enonic.com/public/com/enonic/app/contentstudio/${CONTENT_STUDIO_VERSION}/${JAR}"
+              mv "$DEPLOY_DIR/$JAR.tmp" "$DEPLOY_DIR/$JAR"
+              echo "Content Studio ${CONTENT_STUDIO_VERSION} installed to $DEPLOY_DIR"
+          volumeMounts:
+            - name: xp-home
+              mountPath: /enonic-xp/home
       containers:
         - name: enonic-xp
           image: enonic/xp:8.1.4-ubuntu
@@ -185,6 +223,48 @@ spec:
     - name: statistics
       port: 2609
       targetPort: 2609
+      protocol: TCP
+  selector:
+    app: enonic-xp
+
+---
+# Headless Service for Enonic XP (urb-agents#2809 bug 9 root-cause fix).
+# DNS on this name resolves straight to the pod IP -- no ClusterIP VIP, so no
+# kube-proxy iptables DNAT hop. #2834 proved that hop is where a host-kernel
+# conntrack race (clash_resolve climbing under rapid repeat connections from
+# the same client pod) causes the ~20% intermittent ERR_CONNECTION_REFUSED
+# flakiness seen by the Content Studio E2E check: pod-IP-direct ran
+# 1158/1158 clean, the enonic-xp ClusterIP name saw 48 bursty failures over
+# the same sample. Retry/backoff mitigation on the test side (see
+# 086-enonic-content-studio-test.yaml) plateaued around 1/10 because the
+# failure bursts run longer than any retry budget tried -- so this avoids
+# the race instead of waiting it out. Used by the Content Studio E2E check
+# only; the regular "enonic-xp" ClusterIP Service above is unchanged for
+# every other client (ingress included).
+#
+# NOTE: ansible/playbooks/086-test-enonic-content-studio.yml also ensures
+# this exact Service directly (task "0.11") rather than relying on a prior
+# `./uis deploy enonic` to have applied this file -- ops hit that gap for
+# real on urb-agents#2848 (NXDOMAIN, nothing had created it yet). Keep that
+# task's definition identical to this one if either changes.
+apiVersion: v1
+kind: Service
+metadata:
+  name: enonic-xp-direct
+  namespace: enonic
+  labels:
+    app: enonic-xp
+    component: test-direct-access
+spec:
+  clusterIP: None
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+    - name: management
+      port: 4848
+      targetPort: 4848
       protocol: TCP
   selector:
     app: enonic-xp
