@@ -92,8 +92,15 @@ persistence:
 # Service configuration
 service:
   type: ClusterIP
+  # Self-metrics for Prometheus — annotation-based discovery, no ServiceMonitor CRD in this
+  # cluster (the block below is unreachable, see its own comment) — urb-agents#2903 F5.
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3200"
 
 # ServiceMonitor configuration
-# Disabled as Prometheus scraping is not required for Tempo
+# Disabled — this cluster has no ServiceMonitor CRD (confirmed: `kubectl get crd` has neither
+# ServiceMonitor nor PodMonitor). Prometheus scraping Tempo's self-metrics is still wanted and
+# happens via the `prometheus.io/scrape` Service annotation above instead (urb-agents#2903 F5).
 serviceMonitor:
   enabled: false

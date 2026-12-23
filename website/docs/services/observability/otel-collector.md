@@ -48,6 +48,10 @@ kubectl get pods -n monitoring -l app.kubernetes.io/name=opentelemetry-collector
 <!-- MANUAL: Service-specific configuration details -->
 _No configuration documentation yet. Edit this section to add details about OpenTelemetry Collector settings, secrets, and customization options._
 
+**Self-metrics**: the collector's own `otelcol_*` metrics (port `8888`) are scraped via a
+`prometheus.io/scrape` annotation on the Service, not a ServiceMonitor CRD — this cluster
+doesn't have that CRD installed (`urb-agents#2903` F5).
+
 ### Optional: bearer-token auth on the OTLP receivers
 
 (`urb-agents#2420`): `033-setup-otel-collector.yml` also accepts an opt-in bearer-token
