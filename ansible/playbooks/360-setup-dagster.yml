@@ -35,7 +35,25 @@
     # Helm chart references — PINNED, see header.
     dagster_release_name: "dagster"
     dagster_chart: "dagster/dagster"
-    dagster_chart_version: "1.13.25"   # chart version tracks the Dagster version
+    # 1.13.25's own values.schema.json referenced Kubernetes definitions via
+    # 17 external https:// $refs (yannh/kubernetes-json-schema). Helm 3.22.2
+    # (a deliberate security hardening, not a bug — Helm now refuses to
+    # resolve any http(s)/file $ref during schema validation) rejects that
+    # outright on a fresh `helm upgrade --install`, with no supported flag
+    # to opt back in (urb-agents#2874, found by ops standing up Atlas's
+    # backend on frigg-k3s production — Terje's call was to fix this for
+    # real rather than bypass validation live). Bumped to 1.13.35: upstream
+    # inlined those Kubernetes definitions locally in commit f483c0471
+    # ("[helm] Inline Kubernetes definitions into values.schema.json",
+    # 2026-12-17), and 1.13.35 (released the next day) is the first
+    # released chart carrying that fix — confirmed directly: its
+    # values.schema.json (and dagster-user-deployments's) has zero external
+    # $refs, vs. 17 in 1.13.25. Still a same-major (1.13.x) patch bump, so
+    # it stays inside Dagster's own documented compatibility guarantee for
+    # the gRPC handshake with a tenant code-location's pinned `dagster~=X.Y`
+    # this header warns about above — that guarantee is scoped to the major
+    # version (1.x), not exact minor/patch match.
+    dagster_chart_version: "1.13.35"   # chart version tracks the Dagster version
     dagster_repo_url: "https://dagster-io.github.io/helm"
 
     # Config files
@@ -320,7 +338,7 @@
     - name: "22b1. Require the fields a tag-concurrency rule cannot work without"
       # Mirrors Dagster's own tag_concurrency_limits schema
       # (dagster._core.run_coordinator.queued_run_coordinator.QueuedRunCoordinator.config_type,
-      # verified at the pinned 1.13.25, byte-identical to 1.13.19) rather than
+      # verified at the pinned 1.13.35, byte-identical to 1.13.19 and 1.13.25) rather than
       # inventing a shape of our own.
       ansible.builtin.assert:
         that:
