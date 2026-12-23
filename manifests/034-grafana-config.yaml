@@ -68,10 +68,14 @@ persistence:
 service:
   type: ClusterIP
   # Self-metrics for Prometheus — annotation-based discovery, no ServiceMonitor CRD in this
-  # cluster. Grafana serves /metrics unauthenticated by default. urb-agents#2903 F5.
+  # cluster. Grafana serves /metrics unauthenticated by default.
+  # 3000, not the Service's port 80: this job discovers via endpointslice, which scrapes the
+  # POD's IP directly (bypassing the Service's 80->3000 translation), so the annotation must
+  # name the container's real listening port or every scrape is a bare connection refused.
+  # urb-agents#2903 F5.
   annotations:
     prometheus.io/scrape: "true"
-    prometheus.io/port: "80"
+    prometheus.io/port: "3000"
 
 sidecar:
   dashboards:

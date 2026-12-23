@@ -138,6 +138,19 @@ hand, or the secret regenerated), that validation step fails on every
 future redeploy until the live password and the secret are reconciled.
 Known gap, not yet fixed (`urb-agents#2903`/`#2905`).
 
+**A `prometheus.io/scrape`-annotated target shows `down` with "connection
+refused", even though the pod is healthy and listening:** this cluster's
+scrape job (`kubernetes-service-endpoints`) discovers targets via
+Kubernetes `endpointslice`, which hands Prometheus the **pod's** IP
+directly — the `prometheus.io/port` annotation is applied straight to that
+address, bypassing the Service's own port mapping entirely. Grafana's own
+chart maps Service port `80` to container port `3000`
+(`targetPort: 3000`); going through the Service that translation happens
+automatically, but a direct pod-IP connection on `80` has nothing
+listening there — Grafana itself only listens on `3000`. The annotation
+must always name the container's real listening port, not the Service's
+(`urb-agents#2903` finding F5, caught after the first attempt used `80`).
+
 ## Learn More
 
 - [Official Grafana documentation](https://grafana.com/docs/grafana/latest/)
