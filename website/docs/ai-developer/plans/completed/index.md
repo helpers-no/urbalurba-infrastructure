@@ -24,6 +24,7 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [enonic-headless-content-studio-check](PLAN-enonic-headless-content-studio-check.md) | — | 2026-12-23 |
 | [dagster: fresh Helm install fails on an external schema $ref Helm 3.22 won't resolve](PLAN-dagster-fresh-helm-install-fails-on-an-external-schema-ref.md) | — | 2026-12-23 |
 | [system-loki-recursion-bug-fix](PLAN-system-loki-recursion-bug-fix.md) | — | 2026-12-05 |
 | [Plan: an opt-in Garage (S3) storage backend for Loki, to test viability on the TEST cluster](PLAN-system-loki-garage-storage-test.md) | wire Loki's chunk store to this platform's own Garage install, as an **opt-in** | 2026-12-03 |
