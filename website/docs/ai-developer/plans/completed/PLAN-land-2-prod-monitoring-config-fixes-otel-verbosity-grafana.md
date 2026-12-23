@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: land-2-prod-monitoring-config-fixes-otel-verbosity-grafana
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-23
 work_items: [2905]
 started: 2026-12-23
+completed: 2026-12-23
 ---
 
 # Land 2 prod monitoring config fixes (otel verbosity, grafana datasource interval) — urb-agents#2903 F3/F4
@@ -53,3 +54,9 @@ anything new.
 - [x] Both config fixes are in `main`, matching what ops already verified live on production.
 - [x] Both documented as Troubleshooting entries so a future reader hits the doc, not a
       re-diagnosis.
+
+Shipped as PR #689, merged. `version.txt` → `1.6.292` carries this plan's closure.
+
+## How it ended
+
+completed
