@@ -52,6 +52,20 @@ server:
   extraArgs:
     web.enable-remote-write-receiver: ""
 
+# `loki`'s chart (manifests/032-loki-config.yaml) hardcodes the SAME prometheus.io/scrape
+# annotation onto its headless Service as its main one, with no values key to tell them apart —
+# and that headless Service's selector (app.kubernetes.io/name+instance, both just "loki") also
+# matches the loki-canary and loki-gateway pods from the same release, which don't serve /metrics
+# on that port. Found live by uis-observability (urb-agents#2903 F5): 6 spurious down targets the
+# first time this annotation was added. Dropped here, not in the chart — this is the one service
+# this specific collision affects, not a rule that should apply more broadly.
+scrapeConfigs:
+  kubernetes-service-endpoints:
+    post_relabel_configs: |
+      - source_labels: [__meta_kubernetes_service_name]
+        action: drop
+        regex: loki-headless
+
 # Alertmanager configuration
 #
 # ⚠️ THE RECEIVER MUST BE ONE ALERTMANAGER SUPPORTS NATIVELY.

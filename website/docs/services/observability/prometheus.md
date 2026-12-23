@@ -100,6 +100,18 @@ Prometheus memory scales with number of active time series. Check cardinality:
 kubectl top pod -n monitoring -l app.kubernetes.io/name=prometheus
 ```
 
+**A healthy service has an always-`down` target, for a Service that another
+chart's `prometheus.io/scrape` annotation reaches but doesn't actually
+serve metrics on** (e.g. a headless/canary/gateway Service sharing a
+selector or an annotation with the real one): if the chart itself has no
+values key to separate them, drop that one target on the Prometheus side
+instead of fighting the chart — `server.scrapeConfigs.<job-name>.
+post_relabel_configs` appends relabel rules after that job's own (see
+`manifests/030-prometheus-config.yaml`'s `kubernetes-service-endpoints`
+entry, which drops `loki-headless` this way — `urb-agents#2903` F5). Scope
+the `regex` to the exact service name causing the collision, not a
+broader pattern.
+
 ## Learn More
 
 - [Official Prometheus documentation](https://prometheus.io/docs/)
