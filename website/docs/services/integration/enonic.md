@@ -14,7 +14,7 @@ Headless CMS platform for content management and delivery, used by Norwegian org
 | **Undeploy** | `./uis undeploy enonic` |
 | **Verify** | `./uis verify enonic` |
 | **Depends on** | Nothing (embedded storage) |
-| **Image** | `enonic/xp:7.16.2-ubuntu` (pinned) |
+| **Image** | `enonic/xp:8.1.4-ubuntu` (pinned) |
 | **Default namespace** | `enonic` |
 
 ## What It Does
@@ -54,7 +54,7 @@ Enonic XP configuration is in `manifests/085-enonic-config.yaml`. Key settings:
 
 | Setting | Value | Notes |
 |---------|-------|-------|
-| Image | `enonic/xp:7.16.2-ubuntu` | Pinned version |
+| Image | `enonic/xp:8.1.4-ubuntu` | Pinned version |
 | Storage | Embedded | No external database needed |
 | JVM heap | 512m–1g | ~30% of container memory limit |
 | CPU request | 500m | Dev-appropriate |
@@ -66,6 +66,8 @@ Enonic XP configuration is in `manifests/085-enonic-config.yaml`. Key settings:
 ### Admin Credentials
 
 Enonic XP uses `su` as the superuser account. The password is set via `xp.suPassword` in `$XP_HOME/config/system.properties` (Enonic does not support environment variables for the su password). The StatefulSet entrypoint injects the password from the `ENONIC_ADMIN_PASSWORD` secret into `system.properties` before XP starts.
+
+Since XP 8, `xp.suPassword` only accepts a `{sha512}`/`{sha256}` hash — plaintext (and the old `md5`/`sha1` hash options) are rejected. The entrypoint hashes `ENONIC_ADMIN_PASSWORD` itself before writing it, so the secret still holds the plain password everywhere else (the test playbook's `curl -u su:<password>` checks, manual troubleshooting below).
 
 ### Secrets
 
