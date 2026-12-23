@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: dagster-fresh-helm-install-fails-on-an-external-schema-ref
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-22
 work_items: [2874]
 started: 2026-12-22
+completed: 2026-12-23
 ---
 
 # dagster: fresh Helm install fails on an external schema $ref Helm 3.22 won't resolve
@@ -53,12 +54,35 @@ validation live on production).
       7/7, docs build clean. Shipped as PR #687
       (`fix/dagster-chart-version-external-schema-ref`, off `main`, separate from the Enonic
       branch). CI green.
-- [ ] 1.5 ops to pull PR #687 and retry the fresh `./uis deploy dagster` on `frigg-k3s`
+- [x] 1.5 ops to pull PR #687 and retry the fresh `./uis deploy dagster` on `frigg-k3s`
       production that was blocked, confirming it completes past the schema-validation step.
+
+### Confirmed in production (2026-12-23): fix is correct, task closed
+
+ops pulled PR #687, `./uis build`, retried the fresh `./uis deploy dagster` on `frigg-k3s`
+production (`urb-agents#2874`): Helm got past the schema-validation step cleanly — chart
+`1.13.35` resolves with zero external `$ref`s, exactly as predicted.
+
+One unrelated thing surfaced after that, not something this fix needed to account for:
+`atlas-dagster-user-deployments-atlas-data` hit `CreateContainerConfigError` on a missing
+secret (`atlas-database-db`) — the `atlas-data` code location's own direct DB-connection
+secret, a separate prerequisite from both the chart's own metadata secret and postgrest's.
+ops created it by hand matching `frigg-k3s-test`'s equivalent and restarted the deployment.
+Not a chart-version issue; no action needed here.
+
+Final state, verified end-to-end by ops: `uis verify dagster` all PASS — webserver GraphQL
+API, 23 metadata tables, fresh daemon heartbeat, 1 code location loaded (not just
+registered), image digests matching, handle fresh. Dagster has been running real scheduled
+pipelines against production since. ops closed `urb-agents#2874` `completed`.
+`version.txt` → `1.6.273` carries this plan's closure.
 
 ## Acceptance Criteria
 
-- [ ] A fresh `./uis deploy dagster` completes on `frigg-k3s` production without the
+- [x] A fresh `./uis deploy dagster` completes on `frigg-k3s` production without the
       schema-validation error, confirmed by ops.
-- [ ] No bypass flag (`--skip-schema-validation`, `--disable-openapi-validation`) is used in
+- [x] No bypass flag (`--skip-schema-validation`, `--disable-openapi-validation`) is used in
       the shipped fix — the chart itself no longer has the problem. 
+
+## How it ended
+
+completed
