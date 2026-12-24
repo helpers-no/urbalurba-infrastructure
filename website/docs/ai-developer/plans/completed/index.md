@@ -24,6 +24,7 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [Move header-label-copy + urb Loki retention into product repo (regressed by F5 redeploy, #2920)](PLAN-move-header-label-copy-urb-loki-retention-into-product-repo.md) | — | 2026-12-24 |
 | [Land stack self-metrics annotations (F5) — urb-agents#2903/#2905](PLAN-land-stack-self-metrics-annotations-f5-urb-agents-2903-2905.md) | — | 2026-12-23 |
 | [Land 2 prod monitoring config fixes (otel verbosity, grafana datasource interval) — urb-agents#2903 F3/F4](PLAN-land-2-prod-monitoring-config-fixes-otel-verbosity-grafana.md) | — | 2026-12-23 |
 | [Fix loki-headless scrape collision (F5, final round) — urb-agents#2903/#2905](PLAN-fix-loki-headless-scrape-collision-f5-final-round-urb-agents.md) | — | 2026-12-23 |
