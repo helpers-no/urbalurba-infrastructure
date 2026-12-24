@@ -77,6 +77,31 @@ doesn't make `uis deploy otel-collector` fail its own pipeline validation). Once
 every OTLP client (every fleet agent sending Claude Code telemetry, for example) must
 present `Authorization: Bearer <token>` or get `401`.
 
+🔴 **Not sticky**: `otel_auth_token_secret` must be passed on every single
+`ansible-playbook ... 033-setup-otel-collector.yml` call (or `./uis deploy otel-collector`
+invocation that forwards it) — there is nothing in the chart or this playbook that
+remembers the choice from a prior run. Omit it on a later redeploy and auth silently
+turns back off; existing OTLP clients keep working either way, since no auth never
+rejects a request (`urb-agents#2420`/`#2921`).
+
+### Optional: copy urb request headers into resource attributes
+
+(`urb-agents#2569`/`#2699`/`#2700`/`#2710`/`#2711`, moved into this repo via `#2921` after
+a plain redeploy silently dropped it as an unmanaged overlay — `#2903`/`#2905`/`#2920`):
+same opt-in-overlay shape as the auth option above, off by default:
+
+```bash
+ansible-playbook ansible/playbooks/033-setup-otel-collector.yml \
+  -e target_host=<host> -e otel_header_labels=true
+```
+
+Fills in `urb.agent`/`urb.subscription`/`urb.machine`/`urb.fleet`/`urb.harness.name`
+resource attributes by copying the matching `x-urb-*` request header into each record, for
+senders (Grok Build) that don't set those as OTEL resource attributes themselves.
+Insert-only (`action: insert`): a sender that already sets its own value — every Claude
+Code agent, Antigravity — is untouched. Combines cleanly with the bearer-token auth
+option above; each is an independent Helm overlay file.
+
 ## Undeploy
 
 ```bash
