@@ -100,6 +100,22 @@ deploy (see [Garage](../storage/garage.md)) - and the existing push→query vali
 (already part of this playbook) proves ingestion and query against whichever backend
 was actually configured.
 
+## Retention override
+
+(`urb-agents#2735`, moved into this repo via `#2921` after a plain redeploy silently
+dropped it as an unmanaged overlay — `#2903`/`#2905`/`#2920`): `032-setup-loki.yml` also
+accepts an opt-in longer retention for urb's own log records, off (`0`) by default — same
+opt-in-overlay shape as the Garage backend above:
+
+```bash
+ansible-playbook ansible/playbooks/032-setup-loki.yml \
+  -e target_host=<host> -e loki_urb_retention_days=30
+```
+
+Keeps `{service_name="urb"}` records for N days while everything else still ages out at
+the global 24h `retention_period` above. Combines cleanly with the Garage backend option;
+each is an independent Helm overlay file.
+
 ## Undeploy
 
 ```bash

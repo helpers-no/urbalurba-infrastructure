@@ -37,6 +37,18 @@
     loki_garage_key_name: "loki"
     loki_garage_values_file: "/tmp/loki-garage-values.yaml"
 
+    # 🔴 OPT-IN ONLY. Off (0) by default - today's shipped behaviour (flat 24h
+    # retention_period for everything) is unchanged. Set -e loki_urb_retention_days=30 to
+    # keep urb's own log records ({service_name="urb"}) for N days while everything else
+    # still ages out at the global retention_period above. Moved in from an unmanaged Helm
+    # overlay ops applied by hand on prod (platform/ansible/overrides/loki-urb-retention.yaml
+    # in the home repo, urb-agents#2735) after a plain `./uis deploy loki` silently dropped
+    # it back to 24h during the F5 redeploy (urb-agents#2903/#2905, regression #2920/#2921).
+    # Same different-name-in-default shape as _loki_storage_backend above - safe to declare
+    # directly here, no recursion.
+    _loki_urb_retention_days: "{{ loki_urb_retention_days | default(0) }}"
+    loki_urb_retention_values_file: "/tmp/loki-urb-retention-values.yaml"
+
     helm_repos:
       - name: grafana
         url: https://grafana.github.io/helm-charts
@@ -250,11 +262,25 @@
       when: _loki_storage_backend == 'garage'
       no_log: true
 
+    - name: 4l. Write the urb-retention overlay for Helm, if requested
+      ansible.builtin.copy:
+        dest: "{{ loki_urb_retention_values_file }}"
+        content: |
+          loki:
+            limits_config:
+              retention_stream:
+                - selector: '{service_name="urb"}'
+                  priority: 1
+                  period: "{{ (_loki_urb_retention_days | int) * 24 }}h"
+        mode: '0644'
+      when: _loki_urb_retention_days | int > 0
+
     - name: 5. Install/upgrade Loki via Helm
       ansible.builtin.command: >
         helm upgrade --install loki grafana/loki
         -f {{ loki_config_file }}
         {{ ('-f ' + loki_garage_values_file) if _loki_storage_backend == 'garage' else '' }}
+        {{ ('-f ' + loki_urb_retention_values_file) if _loki_urb_retention_days | int > 0 else '' }}
         --namespace {{ namespace }}
         --create-namespace
         --timeout 600s
@@ -343,6 +369,8 @@
       ansible.builtin.debug:
         msg:
           - "✅ Grafana Loki deployment completed successfully!"
+          - ""
+          - "🗓️ urb retention: {{ ((_loki_urb_retention_days | int) * 24) ~ 'h for {service_name=\"urb\"}' if _loki_urb_retention_days | int > 0 else 'off (default - set loki_urb_retention_days=N to turn on)' }}"
           - ""
           - "Service endpoints:"
           - "  🔍 Loki HTTP API: loki.monitoring.svc.cluster.local:3100"

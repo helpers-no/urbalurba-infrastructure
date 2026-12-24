@@ -32,6 +32,18 @@
     # extra-var, into these two facts - everything past that point uses the facts only.
     otel_auth_values_file: "/tmp/otel-collector-auth-values.yaml"
 
+    # Opt-in header-label copy on the OTLP receivers, off by default - same opt-in-overlay
+    # shape as otel_auth_token_secret above. Moved in from an unmanaged Helm overlay ops
+    # applied by hand on prod (platform/ansible/overrides/otel-collector-header-labels.yaml
+    # in the home repo, urb-agents#2569/#2699/#2700/#2710/#2711) after a plain
+    # `./uis deploy otel-collector` silently stripped it back off during the F5 redeploy
+    # (urb-agents#2903/#2905, regression #2920/#2921). Fills in urb.agent/urb.subscription/
+    # urb.machine/urb.fleet/urb.harness.name resource attributes from request headers, for
+    # senders (Grok Build) that don't set them as OTEL resource attributes themselves -
+    # insert-only (`action: insert`), so a sender that already sets its own value (every
+    # Claude Code agent, Antigravity) is untouched.
+    otel_header_labels_values_file: "/tmp/otel-collector-header-labels-values.yaml"
+
     helm_repos:
       - name: open-telemetry
         url: https://open-telemetry.github.io/opentelemetry-helm-charts
@@ -76,6 +88,7 @@
       ansible.builtin.set_fact:
         _otel_auth_secret_name: "{{ otel_auth_token_secret | default('') }}"
         _otel_auth_secret_key: "{{ otel_auth_token_secret_key | default('token') }}"
+        _otel_header_labels: "{{ otel_header_labels | default(false) | bool }}"
 
     - name: 4b. Confirm the auth Secret exists before pointing Helm at it
       kubernetes.core.k8s_info:
@@ -163,11 +176,85 @@
         mode: '0644'
       when: _otel_auth_secret_name | length > 0
 
+    # resource/urb-headers must run before batch in every pipeline - request headers are
+    # gone after batch. include_metadata: true on both OTLP receivers is what makes the
+    # incoming request headers visible to processors at all; it is additive to the auth
+    # overlay's own receivers.otlp.protocols.* (map merge), but service.pipelines.*.processors
+    # replaces wholesale like service.extensions above, so each pipeline is written out in
+    # full here, matching 033-otel-collector-config.yaml's own pipelines exactly plus the
+    # one inserted processor.
+    - name: 4g. Write the header-labels Helm overlay, if requested
+      ansible.builtin.copy:
+        dest: "{{ otel_header_labels_values_file }}"
+        content: |
+          config:
+            receivers:
+              otlp:
+                protocols:
+                  grpc:
+                    include_metadata: true
+                  http:
+                    include_metadata: true
+
+            processors:
+              resource/urb-headers:
+                attributes:
+                  - key: urb.agent
+                    from_context: metadata.x-urb-agent
+                    action: insert
+                  - key: urb.subscription
+                    from_context: metadata.x-urb-subscription
+                    action: insert
+                  - key: urb.machine
+                    from_context: metadata.x-urb-machine
+                    action: insert
+                  - key: urb.fleet
+                    from_context: metadata.x-urb-fleet
+                    action: insert
+                  - key: urb.harness.name
+                    from_context: metadata.x-urb-harness-name
+                    action: insert
+
+            service:
+              pipelines:
+                traces:
+                  receivers:
+                    - otlp
+                  processors:
+                    - resource/urb-headers
+                    - batch
+                  exporters:
+                    - otlp/tempo
+                    - debug
+                logs:
+                  receivers:
+                    - otlp
+                  processors:
+                    - resource/urb-headers
+                    - resource
+                    - batch
+                  exporters:
+                    - otlphttp/loki
+                    - debug
+                metrics:
+                  receivers:
+                    - otlp
+                  processors:
+                    - resource/urb-headers
+                    - resource
+                    - batch
+                  exporters:
+                    - prometheusremotewrite
+                    - debug
+        mode: '0644'
+      when: _otel_header_labels
+
     - name: 5. Install/upgrade OTEL Collector via Helm
       ansible.builtin.command: >
         helm upgrade --install otel-collector open-telemetry/opentelemetry-collector
         -f {{ otel_config_file }}
         {{ ('-f ' + otel_auth_values_file) if _otel_auth_secret_name | length > 0 else '' }}
+        {{ ('-f ' + otel_header_labels_values_file) if _otel_header_labels else '' }}
         --namespace {{ namespace }}
         --create-namespace
         --timeout 600s
@@ -417,6 +504,7 @@
           - "  📊 OTLP gRPC: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4317"
           - "  📊 OTLP HTTP: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4318"
           - "  🔑 Bearer-token auth: {{ 'ON (Secret: ' + _otel_auth_secret_name + ')' if _otel_auth_secret_name | length > 0 else 'off (default - set otel_auth_token_secret to turn on)' }}"
+          - "  🏷️ Header-label attrs: {{ 'ON' if _otel_header_labels else 'off (default - set otel_header_labels=true to turn on)' }}"
           - "  🏥 Health Check: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:13133"
           - "  📈 Metrics: otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:8888"
           - ""
