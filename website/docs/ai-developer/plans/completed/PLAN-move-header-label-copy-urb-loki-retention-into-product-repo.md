@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: move-header-label-copy-urb-loki-retention-into-product-repo
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-24
 work_items: [2921]
 started: 2026-12-24
+completed: 2026-12-24
 ---
 
 # Move header-label-copy + urb Loki retention into product repo (regressed by F5 redeploy, #2920)
@@ -53,3 +54,7 @@ already has a mechanism — documented as a Troubleshooting/Configuration note, 
 - [x] `ansible-playbook --syntax-check` passes on both edited playbooks.
 - [x] `test-no-internal-detail-in-product.sh` passes (7/7).
 - [x] `website/` builds clean with the new docs sections.
+
+## How it ended
+
+Shipped as PR #698, merged. version.txt → 1.6.300 carries this plan's closure.
