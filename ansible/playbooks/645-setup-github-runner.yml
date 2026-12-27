@@ -46,6 +46,14 @@
 # ARC-backed instance is confirmed listening. See `PLAN-service-github-runner-arc-
 # migration.md`'s own Rollout section for the exact command.
 #
+# 🔴 target_host NOW ACTUALLY SELECTS THE CLUSTER — every k8s/helm task below passes
+# context/--kube-context/--context explicitly (urb-agents#2928). Before this, every such
+# task relied on the merged kubeconfig's AMBIENT current-context instead — target_host was
+# read only for display text and for naming (github_runner_name), never to pick the
+# context. Found live by ops: -e target_host=proxmox-test with the ambient context still
+# left on proxmox from an unrelated prior fix silently created a SECOND Helm release on
+# the wrong (production) cluster, in the same namespace, registered against the wrong repo.
+#
 # Usage (unchanged):
 # ansible-playbook playbooks/645-setup-github-runner.yml -e target_host="rancher-desktop" \
 #   -e github_runner_repo="owner/repo" -e github_runner_pat="..."
@@ -87,9 +95,18 @@
     github_runner_instance: ""
     github_runner_force: false
 
-    # 🔵 SAME IMAGE THIS SERVICE ALREADY PROVED LIVE (urb-agents#2030) — not the chart's
-    # own floating `:latest` default. Re-verify against ghcr.io before bumping.
-    github_runner_image: "ghcr.io/actions/actions-runner:2.337.0"
+    # 🔴 PINNED, NOT FLOATING — same reasoning as before (urb-agents#2030: not the chart's
+    # own floating `:latest` default), but a pinned literal here WILL go stale again: GitHub
+    # deprecates old runner versions on its own schedule, ARC 0.15.x swallows the rejection
+    # silently (no Event, no metric — upstream actions/actions-runner-controller#4739, open)
+    # and the scale set just sits in phase `Outdated` forever with no alert from Kubernetes
+    # itself (urb-agents#2924 — bit prod; urb-agents#2928 — bit bifrost too, independently,
+    # same cause). Re-verify against `gh api repos/actions/runner/releases/latest` before
+    # every bump, not just when a chart version bumps — the two version numbers are
+    # unrelated and drift independently. ops's own `ops-github-runner-health.timer` (every
+    # 5 min, home repo) now catches a future drift live; this default should still track
+    # current, not rely on that alert as the only backstop.
+    github_runner_image: "ghcr.io/actions/actions-runner:2.339.1"
 
     github_runner_name: "{{ target_host }}-github-runner"
     github_runner_labels: "self-hosted,linux,x64,docker"
@@ -173,7 +190,9 @@
           resource name: {{ github_runner_resource_name }}
 
     - name: 3. Create github-runner namespace if it doesn't exist
-      ansible.builtin.shell: kubectl create namespace {{ github_runner_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+      ansible.builtin.shell: >
+        kubectl create namespace {{ github_runner_namespace }} --context {{ target_host }}
+        --dry-run=client -o yaml | kubectl apply --context {{ target_host }} -f -
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
       register: namespace_result
@@ -189,6 +208,7 @@
         --namespace {{ arc_controller_namespace }}
         --create-namespace
         --timeout 300s
+        --kube-context {{ target_host }}
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
       register: arc_controller_result
@@ -201,6 +221,7 @@
       ansible.builtin.command: >
         helm get values {{ github_runner_resource_name }}
         --namespace {{ github_runner_namespace }}
+        --kube-context {{ target_host }}
         -o json
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
@@ -237,6 +258,7 @@
         name: "{{ github_runner_resource_name }}"
         namespace: "{{ github_runner_namespace }}"
         kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ target_host }}"
       register: github_runner_legacy_deployment
 
     - name: 6b. Display the migration warning, if found
@@ -247,8 +269,8 @@
           - "  against '{{ github_runner_repo }}' ALONGSIDE the ARC-backed instance this run"
           - "  installs — redundant, not broken, but worth cleaning up once the new instance"
           - "  is confirmed listening:"
-          - "    kubectl delete deployment {{ github_runner_resource_name }} -n {{ github_runner_namespace }}"
-          - "    kubectl delete secret {{ github_runner_resource_name }}-token -n {{ github_runner_namespace }}"
+          - "    kubectl delete deployment {{ github_runner_resource_name }} -n {{ github_runner_namespace }} --context {{ target_host }}"
+          - "    kubectl delete secret {{ github_runner_resource_name }}-token -n {{ github_runner_namespace }} --context {{ target_host }}"
       when: github_runner_legacy_deployment.resources | default([]) | length > 0
 
     # 🔴 KEY NAME IS THIS CHART'S OWN CONVENTION, NOT CHOSEN HERE — confirmed against
@@ -259,6 +281,7 @@
       kubernetes.core.k8s:
         state: present
         kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ target_host }}"
         definition:
           apiVersion: v1
           kind: Secret
@@ -284,6 +307,7 @@
         --namespace {{ github_runner_namespace }}
         -f /tmp/645-github-runner-values.yaml
         --timeout 300s
+        --kube-context {{ target_host }}
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
       register: github_runner_helm_result
@@ -313,7 +337,7 @@
     # below, not assumed to have failed.
     - name: 10. Wait for the AutoscalingRunnerSet's listener to be ready
       ansible.builtin.shell: >
-        kubectl get pods -n {{ github_runner_namespace }} -o name
+        kubectl get pods -n {{ github_runner_namespace }} --context {{ target_host }} -o name
         | grep -F "{{ github_runner_resource_name }}" | grep -F "listener"
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
@@ -347,7 +371,7 @@
           - "  pod restart."
           - ""
           - "🔧 Troubleshooting:"
-          - "• List instances: kubectl get autoscalingrunnersets -n {{ github_runner_namespace }}"
-          - "• Find the listener pod: kubectl get pods -n {{ github_runner_namespace }} | grep {{ github_runner_resource_name }} | grep listener"
-          - "• Ephemeral runner pods (only while a job is running): kubectl get pods -n {{ github_runner_namespace }}"
+          - "• List instances: kubectl get autoscalingrunnersets -n {{ github_runner_namespace }} --context {{ target_host }}"
+          - "• Find the listener pod: kubectl get pods -n {{ github_runner_namespace }} --context {{ target_host }} | grep {{ github_runner_resource_name }} | grep listener"
+          - "• Ephemeral runner pods (only while a job is running): kubectl get pods -n {{ github_runner_namespace }} --context {{ target_host }}"
           - "==============================================="

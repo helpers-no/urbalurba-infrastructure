@@ -24,6 +24,13 @@
 # A named instance only (leaves every other instance in the namespace untouched):
 # ansible-playbook playbooks/645-remove-github-runner.yml -e target_host="rancher-desktop" \
 #   -e github_runner_instance="bifrost"
+#
+# 🔴 target_host NOW ACTUALLY SELECTS THE CLUSTER — same fix, same reason, as
+# 645-setup-github-runner.yml's own header (urb-agents#2928). Every k8s/helm task below
+# passes context/--kube-context explicitly; previously none of them did, so this playbook
+# — like its setup counterpart — actually acted on the merged kubeconfig's AMBIENT
+# current-context, which is a worse failure mode here: this one deletes a Secret and
+# potentially the whole namespace.
 
 - name: Remove one GitHub Actions runner instance (ARC Helm release) from Kubernetes
   hosts: localhost
@@ -43,6 +50,7 @@
     - name: 2. Does this instance's Helm release exist
       ansible.builtin.command: >
         helm status {{ github_runner_resource_name }} --namespace {{ github_runner_namespace }}
+        --kube-context {{ target_host }}
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
       register: github_runner_release_check
@@ -53,6 +61,7 @@
       ansible.builtin.command: >
         helm uninstall {{ github_runner_resource_name }} --namespace {{ github_runner_namespace }}
         --wait --timeout 120s
+        --kube-context {{ target_host }}
       environment:
         KUBECONFIG: "{{ merged_kubeconf_file }}"
       register: github_runner_uninstall_result
@@ -66,6 +75,7 @@
         name: "{{ github_runner_resource_name }}-token"
         namespace: "{{ github_runner_namespace }}"
         kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ target_host }}"
 
     # 🔴 ONLY REMOVE THE NAMESPACE IF NO OTHER INSTANCE IS LEFT IN IT — unchanged rationale,
     # re-expressed against AutoscalingRunnerSet CRs instead of Deployments.
@@ -75,6 +85,7 @@
         kind: AutoscalingRunnerSet
         namespace: "{{ github_runner_namespace }}"
         kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ target_host }}"
       register: github_runner_remaining
       failed_when: false
 
@@ -84,6 +95,7 @@
         kind: Namespace
         name: "{{ github_runner_namespace }}"
         kubeconfig: "{{ merged_kubeconf_file }}"
+        context: "{{ target_host }}"
         wait: true
         wait_timeout: 120
       when: github_runner_remaining.resources | default([]) | length == 0

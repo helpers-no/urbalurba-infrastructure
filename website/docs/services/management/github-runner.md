@@ -139,6 +139,32 @@ it never deletes it automatically.
 
 <!-- MANUAL: Common issues and solutions -->
 
+### A scale set sits in phase `Outdated` forever, with no error anywhere
+
+The pinned `github_runner_image` default goes stale on its own schedule — GitHub
+deprecates old runner versions independently of chart releases, and ARC 0.15.x swallows
+the rejection silently (no Kubernetes Event, no metric — upstream
+`actions-runner-controller#4739`, open). The scale set just sits `Outdated` with nothing
+to alert on. Hit twice independently on two different clusters, same cause both times
+(`urb-agents#2924`, `#2928`). Re-verify the current release
+(`gh api repos/actions/runner/releases/latest`) and bump `github_runner_image`
+(`645-setup-github-runner.yml`) — it's a plain pinned literal, same discipline as every
+other pinned chart version in this repo, and needs re-checking on its own schedule, not
+just when the chart version bumps.
+
+### `-e target_host=...` didn't touch the cluster you expected
+
+Every k8s/helm task in both `645-setup-github-runner.yml` and
+`645-remove-github-runner.yml` now passes `target_host` as an explicit
+`context`/`--kube-context`, so the variable you pass is the cluster that's actually
+touched (`urb-agents#2928`). Before this fix, these tasks silently read the merged
+kubeconfig's **ambient** current-context instead — `target_host` was display text and
+naming only. Caught live: `-e target_host=proxmox-test` with the ambient context still
+left on `proxmox` from an unrelated prior fix created a second Helm release on the
+**production** cluster, registered against the wrong repo, in the same namespace as the
+real instance. If you're on an older checkout without this fix, switch context by hand
+before running and switch back after — the long way around the same bug.
+
 ### A job fails mid-build with "lost communication with the server"
 
 This looks like a network problem but is very often a **cgroup OOM kill**: the runner container
