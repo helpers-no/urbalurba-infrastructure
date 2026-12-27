@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: github-runner-stale-image-default-target-host-doesn-t-select
-status: active
+status: completed
 owner: tor-agent
 created: 2026-12-27
 work_items: [2928]
 started: 2026-12-27
+completed: 2026-12-27
 ---
 
 # github-runner: stale image default + target_host doesn't select the cluster
@@ -55,3 +56,7 @@ scale set), both in `645-setup-github-runner.yml`:
       they assert.
 - [x] `test-no-internal-detail-in-product.sh` passes (7/7).
 - [x] `website/` builds clean with the new docs section.
+
+## How it ended
+
+Shipped as PR #700, merged. version.txt → 1.6.302 carries this plan's closure.
