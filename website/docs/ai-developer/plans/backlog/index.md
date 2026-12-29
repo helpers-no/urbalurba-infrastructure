@@ -15,6 +15,7 @@ Investigations and plans waiting for implementation, sorted by last updated date
 
 | Document | Goal | Updated |
 |----------|------|---------|
+| [NAIS since 2026-08-15: what has changed, and how does UIS compare today](INVESTIGATE-nais-since-2026-08-15-what-has-changed-and-how-does-uis.md) | — | 2026-12-29 |
 | [Plan: `uis undeploy <service> --purge`](PLAN-undeploy-purge-verb.md) | — | 2026-12-03 |
 | [Plan: reject a valid `config:` key on the wrong service, at parse time](PLAN-templates-config-keys-per-service.md) | A template declaring a supported `config:` key on a service that does | 2026-12-03 |
 | [Plan: install an application from the catalogue, in one command](PLAN-templates-002-application-catalogue.md) | `./uis template install <application>` installs an application on any UIS | 2026-12-03 |
