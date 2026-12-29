@@ -24,10 +24,19 @@ Can a developer's `nais.yaml` be used to deploy their app on UIS?
 | 3 | Network access rules | Postponed; mostly a production concern |
 | 4 | Vendor-specific services | Not used. Database: PostgreSQL. Bucket: Garage. Login: Authentik. |
 
+- **Q1, which file first:** a public `nais.yaml` from NAV. The file itself is not picked yet.
+- **Q2, how it deploys:** d1. The NAIS file is converted to UIS definition files; `uis` sets up what the app needs; ArgoCD runs the app.
+- PostgreSQL is shared and already running, so the database step creates a database, not a server.
+
+### The flow to build
+
+1. First time, someone with cluster access runs `uis template install` (creates the database) and `uis argocd register`.
+2. After that, a push or merge deploys by itself. The pipeline must build the image, write the new version into the manifest, and rerun the conversion.
+3. Adding a new database, bucket or login needs `uis` run again. Doing that automatically on push is a possible later step.
+
 ## Questions so far
 
-- **[Q1]** Which real `nais.yaml` do we try first? Not chosen. Recommendation: a public one from NAV, unless the owner has one.
-- **[Q2]** Where does the translation run? (a) a `uis` command that writes Kubernetes files the developer commits, for ArgoCD to deploy; (b) a `uis` command that applies them directly; (c) through Epinio. Recommendation: (a), since ArgoCD deploys and UIS provisions.
+- **[Q6]** Will developers mostly run UIS on their own laptop, or deploy to a shared server? Not answered. It decides how much the manual `uis` step matters.
 
 ## Notes
 
@@ -45,7 +54,20 @@ Can a developer's `nais.yaml` be used to deploy their app on UIS?
 - Deploy: `uis argocd register` deploys manifests the app brings.
 - Azure: `platforms/azure-aks/` creates the cluster; services are then deployed by UIS as elsewhere. It creates no managed databases or buckets.
 
+### 2026-12-29 — what d1 needs that was not found (read in the code and docs; nothing run)
+
+- `uis template install` sets up a database from a definition, but only pulls published, pinned packages. Installing from a local folder is new, and must not weaken those checks.
+- No way found for a definition to run a web app with a web address.
+- No per-app bucket or login setup found.
+
+### 2026-12-29 — secrets (proposal, not decided)
+
+- NAIS uses plain Kubernetes secrets referenced by name (`envFrom: secret`); the file never holds values. That copies straight across.
+- A developer needs a way to set their own secret without a web console: a `uis` command (suggested first), or OpenBao with External Secrets.
+
 ## Not known yet
+
+- Whether the current templates' pipeline already writes the new image version into the manifest.
 
 - Which fields real NAIS files use most. The mapping above comes from general knowledge of the format, not from a field-by-field read of the reference.
 - How database names and environment variables in a NAIS file (`gcp.sqlInstances` and the variables it injects) would map to `uis configure` output.
