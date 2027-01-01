@@ -17,6 +17,10 @@ Self-service source-to-URL deploy path (push code, get a URL, no kubeconfig)
 | **Helm chart** | `epinio/epinio` (unpinned) |
 | **Default namespace** | `epinio` |
 
+## Logging in
+
+Users `admin` and `epinio`, with your `DEFAULT_ADMIN_PASSWORD`. Until 1.6.306 both had the chart's password `password`. To change an existing install: `./uis secrets generate`, `./uis secrets apply`, `./uis deploy epinio`, then log in again with the CLI. If `DEFAULT_ADMIN_PASSWORD` is still the one from the templates, it is public: set your own before others can reach the server.
+
 ## What It Does
 
 Epinio builds and deploys an application directly from source — no Kubernetes manifest, no kubeconfig for the developer. Alongside ArgoCD (which deploys a manifest the application brings) and uis (which provisions platform services), Epinio is UISs third deploy mechanism: for code that brings neither.

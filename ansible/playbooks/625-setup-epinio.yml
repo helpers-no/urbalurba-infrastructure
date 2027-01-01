@@ -150,6 +150,23 @@
         epinio_garage_host | length == 0 or epinio_garage_port | length == 0 or
         epinio_garage_access_key | length == 0 or epinio_garage_secret_key | length == 0
 
+    - name: 8d2. Read the password for Epinio's users
+      ansible.builtin.set_fact:
+        epinio_admin_password: "{{ (epinio_secrets.resources[0].data.EPINIO_ADMIN_PASSWORD | default('') | b64decode) }}"
+      no_log: true
+
+    # Without this the chart creates 'admin' and 'epinio' with the password 'password'.
+    - name: 8d3. Refuse to install with the chart's default login
+      ansible.builtin.fail:
+        msg: |
+          EPINIO_ADMIN_PASSWORD not found in urbalurba-secrets (namespace {{ epinio_namespace }}).
+
+          Fix:
+            ./uis secrets generate
+            ./uis secrets apply
+            ./uis deploy epinio
+      when: epinio_admin_password | length == 0
+
     - name: 8e. Find the Garage pod
       kubernetes.core.k8s_info:
         kind: Pod
@@ -274,6 +291,9 @@
             ingressClassName: traefik
           ingress:
             ingressClassName: traefik
+          api:
+            adminPassword: {{ epinio_admin_password | to_json }}
+            epinioPassword: {{ epinio_admin_password | to_json }}
           seaweedfs:
             enabled: false
           s3:
@@ -360,9 +380,8 @@
           - ""
           - "🔐 Identity: this install uses Epinio's OWN bundled auth (no Dex/OIDC wiring yet —"
           - "  that is PLAN-service-epinio-003-identity, not this playbook)."
-          - "  kubectl get secret -n {{ epinio_namespace }} -l epinio.io/api-user-credentials -o yaml"
-          - "  (Epinio's own chart convention for its default admin credential — confirm the exact"
-          - "  secret name/label against a real install; not verified live here.)"
+          - "  Users 'admin' and 'epinio'. Password: EPINIO_ADMIN_PASSWORD in urbalurba-secrets"
+          - "  (namespace {{ epinio_namespace }}), your DEFAULT_ADMIN_PASSWORD."
           - ""
           - "📦 Storage: wired to this platform's own Garage install (PLAN-service-epinio-004-"
           - "  object-storage) — bucket '{{ epinio_garage_bucket }}', its own dedicated key, not"
