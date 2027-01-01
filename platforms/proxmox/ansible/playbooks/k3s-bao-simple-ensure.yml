@@ -35,6 +35,9 @@
   gather_facts: false
 
   vars:
+    # Only these namespaces may use the openbao store.
+    bao_store_extra_namespaces: []
+    bao_store_namespaces: "{{ ['external-secrets'] + bao_store_extra_namespaces }}"
     target_contexts: ["proxmox-test"]
     bao_simple_namespace: default
 
@@ -125,6 +128,30 @@
       loop: "{{ cluster_wiring }}"
       loop_control: { label: "{{ item.context }}" }
 
+    - name: Which ExternalSecrets already use the openbao store, per cluster
+      kubernetes.core.k8s_info:
+        api_version: external-secrets.io/v1
+        kind: ExternalSecret
+        context: "{{ item.context }}"
+      loop: "{{ cluster_wiring }}"
+      loop_control: { label: "{{ item.context }}" }
+      register: bao_existing_es
+
+    - name: Stop if restricting the store would cut one of them off
+      ansible.builtin.fail:
+        msg: >-
+          These namespaces have an ExternalSecret using the openbao store but are not allowed to:
+          {{ bao_store_outside | join(', ') }}. If they should keep it, run again with
+          -e '{"bao_store_extra_namespaces": ["name"]}'. If you do not recognise one, remove its
+          ExternalSecret.
+      vars:
+        bao_store_outside: >-
+          {{ bao_existing_es.results | map(attribute='resources') | flatten
+             | selectattr('spec.secretStoreRef', 'defined')
+             | selectattr('spec.secretStoreRef.name', 'equalto', 'openbao')
+             | map(attribute='metadata.namespace') | unique | difference(bao_store_namespaces) }}
+      when: bao_store_outside | length > 0
+
     # 🔴 FOUND RUNNING THIS FOR REAL: `spec.provider` is a union — exactly one of
     # vault/kubernetes may be set. A merge-patch (state: present's default) onto an EXISTING
     # store with a different provider ADDS the new one alongside the old rather than replacing
@@ -152,6 +179,8 @@
           kind: ClusterSecretStore
           metadata: { name: openbao }
           spec:
+            conditions:
+              - namespaces: "{{ bao_store_namespaces }}"
             provider:
               kubernetes:
                 remoteNamespace: "{{ bao_simple_namespace }}"
@@ -226,7 +255,7 @@
         definition:
           apiVersion: external-secrets.io/v1
           kind: ExternalSecret
-          metadata: { name: k3s-bao-simple-selftest, namespace: default }
+          metadata: { name: k3s-bao-simple-selftest, namespace: external-secrets }
           spec:
             refreshInterval: 10s
             secretStoreRef: { name: openbao, kind: ClusterSecretStore }
@@ -241,7 +270,7 @@
       kubernetes.core.k8s_info:
         kind: Secret
         name: k3s-bao-simple-selftest-target
-        namespace: default
+        namespace: external-secrets
         context: "{{ item.context }}"
       register: selftest_secret
       retries: 12
@@ -265,7 +294,7 @@
         definition:
           apiVersion: external-secrets.io/v1
           kind: ExternalSecret
-          metadata: { name: k3s-bao-simple-selftest, namespace: default }
+          metadata: { name: k3s-bao-simple-selftest, namespace: external-secrets }
       loop: "{{ cluster_wiring }}"
       loop_control: { label: "{{ item.context }}" }
 
