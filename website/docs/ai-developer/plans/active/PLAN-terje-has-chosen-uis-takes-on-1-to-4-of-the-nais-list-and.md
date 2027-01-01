@@ -22,7 +22,7 @@ The owner chose items 1 to 4 of the NAIS list, in order (urb-agents#3091). Keepi
 - [x] 1.1 The openbao store is limited to named namespaces (1.6.304).
 - [x] 1.2 A project per application, and pod security on its namespace (1.6.305).
 - [ ] 1.3 Say which existing applications reach outside their namespace, and how each is moved.
-- [ ] 1.4 Guards in `uis configure postgresql`.
+- [x] 1.4 Guards in `uis configure postgresql` (1.6.306).
 - [ ] 1.5 The shared default logins: Epinio, ArgoCD, Authentik's printed hint.
 
 ## Later phases
