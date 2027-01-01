@@ -16,6 +16,7 @@ Plans currently being implemented. Maximum 1-2 at a time.
 | Plan | Goal | Updated |
 |------|------|---------|
 | [Where OpenBao is deployed, any namespace seems able to fetch the platform's own secrets](PLAN-where-openbao-is-deployed-any-namespace-seems-able-to-fetch.md) | — | 2027-01-01 |
+| [Terje has chosen: UIS takes on 1 to 4 of the NAIS list, and you may begin with keeping each app to its own area](PLAN-terje-has-chosen-uis-takes-on-1-to-4-of-the-nais-list-and.md) | — | 2027-01-01 |
 | [Grafana seems to be installed with a fixed admin password from the public repository, whatever the operator has chosen](PLAN-grafana-seems-to-be-installed-with-a-fixed-admin-password.md) | — | 2027-01-01 |
 | [enonic-xp-latest-upgrade](PLAN-enonic-xp-latest-upgrade.md) | — | 2026-12-23 |
 | [Plan: a first-class, opt-in bearer-token auth option for otel-collector](PLAN-system-otel-collector-bearer-auth.md) | `033-setup-otel-collector.yml` gains an opt-in bearer-token auth option, | 2026-12-05 |
