@@ -84,6 +84,10 @@ If ArgoCD is not running, `./uis argocd list` **fails with a non-zero status** a
 
 Managed applications will continue running but will no longer auto-sync from Git.
 
+## Who can see what
+
+The `admin` account sees everything. Any other login sees **nothing** until a rule gives it something (since 1.6.323; before that every login could read every app). An account you added yourself needs such a rule now.
+
 ## Troubleshooting
 
 ### A push has no effect
