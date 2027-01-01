@@ -799,10 +799,45 @@
       rescue:
         # Nothing is removed here. The app, its namespace and a database login made
         # by 'uis configure' stay, so the fault can be seen and a fix just pushed.
+        # A task that ran out of retries carries no message of its own, so ask
+        # ArgoCD and Kubernetes what they know.
+        - name: "Ask ArgoCD why"
+          kubernetes.core.k8s_info:
+            api_version: argoproj.io/v1alpha1
+            kind: Application
+            name: "{{ app_name }}"
+            namespace: "{{ argocd_namespace }}"
+            kubeconfig: "{{ merged_kubeconf_file }}"
+          register: why_app
+          failed_when: false
+
+        - name: "Ask Kubernetes which pods it refused to make"
+          kubernetes.core.k8s_info:
+            kind: Event
+            namespace: "{{ app_name }}"
+            field_selectors: ["reason=FailedCreate"]
+            kubeconfig: "{{ merged_kubeconf_file }}"
+          register: why_events
+          failed_when: false
+
         - name: "Registration did not finish"
+          vars:
+            app: "{{ (why_app.resources | default([]) | first) | default({}, true) }}"
+            sync: "{{ (((app.status | default({})).operationState | default({})).syncResult | default({})).resources | default([]) }}"
+            reasons: "{{ sync | selectattr('status', 'defined') | selectattr('status', 'eq', 'SyncFailed') | list }}"
+            why: >-
+              {{ (reasons | selectattr('message', 'defined') | map(attribute='message') | list
+                  + (app.status | default({})).conditions | default([]) | map(attribute='message') | list
+                  + why_events.resources | default([]) | map(attribute='message') | list) | unique | list }}
           ansible.builtin.fail:
             msg: |
-              {{ ansible_failed_result.msg | default('Unknown error') }}
+              {{ ansible_failed_result.msg | default('ArgoCD did not get the app running in time.') }}
+              {% for line in why %}
+              - {{ line }}
+              {% endfor %}
+              {% if why | select('search', 'not permitted in project') | list | length > 0 %}
+              An app can only put things in its own namespace, and nothing that belongs to the whole cluster.
+              {% endif %}
 
               Nothing was removed. Fix the fault and push: ArgoCD picks it up by itself.
               Look:    uis argocd list
