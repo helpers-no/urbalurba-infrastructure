@@ -26,6 +26,8 @@ Since 1.6.304 the `openbao` store can only be used from the `external-secrets` n
 
 If an existing `ExternalSecret` would be cut off, the playbook stops and names the namespace. It checks `spec.secretStoreRef` only.
 
+**An `ExternalSecret` that was refused does not retry at once** when you allow its namespace; it waits for its `refreshInterval`, often an hour. To sync it now: `kubectl annotate externalsecret <name> -n <namespace> force-sync=$(date +%s) --overwrite`.
+
 **Until the store is redeployed it stays open.** Restricting it also does not stop someone who can run a pod in the `default` namespace from mounting the secret there.
 
 ## What It Does
