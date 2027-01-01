@@ -347,4 +347,5 @@
           - "=================================================="
           - "{{ '✅ ArgoCD Application removed from argocd namespace' if argocd_app.resources | length > 0 else '·  No ArgoCD Application of that name existed' }}"
           - "{{ '✅ Namespace and all its resources removed' if namespace_info.resources | length > 0 else '·  No namespace of that name existed' }}"
+          - "Databases are never removed by this. If the app had one, it and its user are still there."
           - ""

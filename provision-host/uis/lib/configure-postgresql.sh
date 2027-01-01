@@ -317,6 +317,11 @@ _pg_maybe_expose() {
         return 0
     fi
 
+    # The other way of using configure, which is easy to take by mistake.
+    echo "No login was put in the cluster: without --namespace this is for development" >&2
+    echo "  on your own machine. For an app in the cluster, run it again with" >&2
+    echo "  --namespace <app> --secret-name-prefix <app>." >&2
+
     type expose_service &>/dev/null || return 0
     _is_exposed "$service_id" 2>/dev/null && return 0
 
