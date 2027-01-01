@@ -290,7 +290,7 @@
             - Wait timeout: {{ wait_timeout }} seconds
 
     # ==============================================================
-    # Resource creation + deployment — with auto-cleanup on failure
+    # Resource creation + deployment
     # ==============================================================
 
     - name: "Deploy and verify application"
@@ -478,6 +478,60 @@
               - "Health Status: {{ sync_status.resources[0].status.health.status | default('Unknown') }}"
               - "Sync Status: {{ sync_status.resources[0].status.sync.status }}"
           when: sync_status.resources | length > 0
+
+        # Fail as soon as Kubernetes knows it will not work, and say why.
+        - name: "19a. Wait until the pods are ready, or cannot become ready"
+          kubernetes.core.k8s_info:
+            kind: Pod
+            namespace: "{{ app_name }}"
+            kubeconfig: "{{ merged_kubeconf_file }}"
+          register: first_pods
+          vars:
+            statuses: "{{ first_pods.resources | selectattr('status.containerStatuses', 'defined') | map(attribute='status.containerStatuses') | flatten }}"
+          until: >
+            (statuses | length > 0 and statuses | rejectattr('ready') | list | length == 0)
+            or statuses | selectattr('state.waiting', 'defined')
+               | selectattr('state.waiting.reason', 'in', ['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName']) | list | length > 0
+            or statuses | selectattr('restartCount', 'ge', 2) | rejectattr('ready') | list | length > 0
+          retries: "{{ max_retries }}"
+          delay: "{{ retry_delay }}"
+          changed_when: false
+          failed_when: false
+
+        - name: "19b. Stop if an image cannot be fetched"
+          ansible.builtin.fail:
+            msg: |
+              The cluster cannot fetch the image: {{ bad_images | join(', ') }}
+
+              It is probably private. GitHub makes a new package private, also for a public
+              repository: open the package, Package settings, Change visibility, Public.
+              Otherwise check that the name and tag exist.
+          vars:
+            bad_images: >-
+              {{ first_pods.resources | selectattr('status.containerStatuses', 'defined')
+                 | map(attribute='status.containerStatuses') | flatten
+                 | selectattr('state.waiting', 'defined')
+                 | selectattr('state.waiting.reason', 'in', ['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName'])
+                 | map(attribute='image') | unique | list }}
+          when: bad_images | length > 0
+
+        - name: "19c. Read the log of an app that starts and stops again"
+          ansible.builtin.command:
+            argv: [kubectl, logs, -n, "{{ app_name }}", "{{ item.metadata.name }}", --all-containers, --previous, --tail=20, --kubeconfig, "{{ merged_kubeconf_file }}"]
+          loop: "{{ first_pods.resources | selectattr('status.containerStatuses', 'defined') | list }}"
+          loop_control: { label: "{{ item.metadata.name }}" }
+          when: item.status.containerStatuses | selectattr('restartCount', 'ge', 2) | rejectattr('ready') | list | length > 0
+          register: crash_logs
+          changed_when: false
+          failed_when: false
+
+        - name: "19d. Stop if the app starts and stops again"
+          ansible.builtin.fail:
+            msg: |
+              The app starts and stops again. The last lines of its log:
+
+              {{ crash_logs.results | selectattr('stdout', 'defined') | map(attribute='stdout') | join('\n') }}
+          when: crash_logs.results | selectattr('stdout', 'defined') | list | length > 0
 
         - name: "20. Wait for health status to be 'Healthy'"
           kubernetes.core.k8s_info:
@@ -743,71 +797,13 @@
       # ==============================================================
 
       rescue:
-        - name: "CLEANUP 1. Display failure message"
-          ansible.builtin.debug:
-            msg:
-              - "=================================================="
-              - "❌ APPLICATION REGISTRATION FAILED"
-              - "=================================================="
-              - "Error: {{ ansible_failed_result.msg | default('Unknown error') }}"
-              - ""
-              - "Cleaning up created resources..."
-
-        - name: "CLEANUP 2. Remove ArgoCD Application"
-          kubernetes.core.k8s:
-            name: "{{ app_name }}"
-            namespace: "{{ argocd_namespace }}"
-            api_version: argoproj.io/v1alpha1
-            kind: Application
-            state: absent
-            kubeconfig: "{{ merged_kubeconf_file }}"
-            wait: true
-            wait_timeout: 120
-          failed_when: false
-
-        - name: "CLEANUP 2b. Remove the application's ArgoCD project"
-          kubernetes.core.k8s:
-            name: "{{ app_name }}"
-            namespace: "{{ argocd_namespace }}"
-            api_version: argoproj.io/v1alpha1
-            kind: AppProject
-            state: absent
-            kubeconfig: "{{ merged_kubeconf_file }}"
-          failed_when: false
-          when: app_name != 'default'
-
-        - name: "CLEANUP 3. Remove GitHub credentials secret"
-          kubernetes.core.k8s:
-            name: "{{ github_secret_name }}"
-            namespace: "{{ argocd_namespace }}"
-            api_version: v1
-            kind: Secret
-            state: absent
-            kubeconfig: "{{ merged_kubeconf_file }}"
-          failed_when: false
-          when: has_github_token | default(false) | bool
-
-        - name: "CLEANUP 4. Remove application namespace"
-          kubernetes.core.k8s:
-            name: "{{ app_name }}"
-            api_version: v1
-            kind: Namespace
-            state: absent
-            kubeconfig: "{{ merged_kubeconf_file }}"
-            wait: true
-            wait_timeout: 120
-          failed_when: false
-
-        - name: "CLEANUP 5. Display cleanup complete"
-          ansible.builtin.debug:
-            msg:
-              - "All resources have been cleaned up."
-              - ""
-              - "To debug, check what went wrong:"
-              - "  - Re-register with: uis argocd register {{ app_name }} {{ repo_url }}"
-              - "  - Check image names and tags in your manifests"
-              - "  - Verify container images are publicly accessible"
-
-        - name: "CLEANUP 6. Fail the playbook"
+        # Nothing is removed here. The app, its namespace and a database login made
+        # by 'uis configure' stay, so the fault can be seen and a fix just pushed.
+        - name: "Registration did not finish"
           ansible.builtin.fail:
-            msg: "Registration failed. All resources have been cleaned up. See errors above."
+            msg: |
+              {{ ansible_failed_result.msg | default('Unknown error') }}
+
+              Nothing was removed. Fix the fault and push: ArgoCD picks it up by itself.
+              Look:    uis argocd list
+              Give up: uis argocd remove {{ app_name }}
