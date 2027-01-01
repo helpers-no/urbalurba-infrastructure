@@ -693,13 +693,19 @@
           register: service_info
           changed_when: false
 
+        # The route goes to the app's own service: the one with the app's name if there
+        # is one, and never one that only points somewhere else (ExternalName).
         - name: "27. Get service connection details"
           ansible.builtin.set_fact:
-            service_name: "{{ service_info.resources[0].metadata.name | default(app_name + '-service') }}"
-            service_port: "{{ service_info.resources[0].spec.ports[0].port | default(80) }}"
-            service_port_name: "{{ service_info.resources[0].spec.ports[0].name | default('http') }}"
-            service_target_port: "{{ service_info.resources[0].spec.ports[0].targetPort | default('80') }}"
-          when: service_info.resources | length > 0
+            service_name: "{{ chosen.metadata.name }}"
+            service_port: "{{ chosen.spec.ports[0].port | default(80) }}"
+            service_port_name: "{{ chosen.spec.ports[0].name | default('http') }}"
+            service_target_port: "{{ chosen.spec.ports[0].targetPort | default('80') }}"
+          vars:
+            own: "{{ service_info.resources | rejectattr('spec.type', 'eq', 'ExternalName') | list }}"
+            named: "{{ own | selectattr('metadata.name', 'in', [app_name, app_name + '-service']) | list }}"
+            chosen: "{{ (named + own) | first }}"
+          when: service_info.resources | rejectattr('spec.type', 'eq', 'ExternalName') | list | length > 0
 
         - name: "27b. Create platform IngressRoute for application"
           kubernetes.core.k8s:
@@ -726,7 +732,7 @@
                     services:
                       - name: "{{ service_name }}"
                         port: {{ service_port | int }}
-          when: service_info.resources | length > 0
+          when: service_name is defined
 
         - name: "28. Get standard Ingress resources"
           kubernetes.core.k8s_info:
