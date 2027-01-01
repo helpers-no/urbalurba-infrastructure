@@ -13,20 +13,22 @@ Epinio takes a folder of code and gives you a running app with a web address. Yo
 | **Epinio** | trying something out, small tools |
 | [**ArgoCD**](./argocd-pipeline.md) | what must stay up, and whose files should be in git |
 
-:::warning A broken build can take the app down
-There is no way back: if a new build is broken, the running version can go down with it. This is seen with `epinio push --git`, and a push from a folder is built in the same way. Only a ready-built image (`epinio push --container-image-url`) is safe. Push the earlier version again to recover.
+:::warning A bad push can take the app down
+With `epinio push --git` there is no way back: a broken build has been seen to take the running version down. A push from a folder whose build **fails** left the running version up when we tried it. A build that succeeds and then crashes was not tried. A ready-built image (`epinio push --container-image-url`) is the safe way. To recover, push the earlier version again.
 :::
 
 ## Get started
 
 1. Install the [Epinio CLI](https://github.com/epinio/epinio/releases).
-2. Ask for the password of the user `epinio`. **Do not use `admin`**: that password also opens other services.
-3. Log in, and accept the certificate if asked (`--trust-ca` accepts it without asking):
+2. Ask whoever runs the platform for the password of the user `epinio`, and for the domain. **Do not use `admin`**: that password also opens other services. (The operator finds it with `kubectl get secret uis-epinio-user -n epinio -o jsonpath='{.data.password}' | base64 -d`.)
+3. Log in. The address is `epinio.` followed by the platform's Epinio domain; on a laptop that is `epinio.apps.localhost`, **not** `epinio.localhost`:
 
    ```bash
-   epinio login -u epinio https://epinio.<your domain>
+   epinio login -u epinio --trust-ca https://epinio.apps.localhost
    epinio target workspace
    ```
+
+   `--trust-ca` accepts the platform's own certificate without asking. A wrong address shows up as a certificate error.
 
 4. From your app's folder:
 
@@ -34,7 +36,7 @@ There is no way back: if a new build is broken, the running version can go down 
    epinio push --name hello
    ```
 
-The first push takes several minutes (about eight and a half in our test), later ones about one.
+The first push takes several minutes (between four and a half and eight and a half in our tests), later ones about one.
 
 **Python needs a `Procfile`** with the start command, for example `web: python app.py`. Without it the build succeeds and the app stops at once, with nothing in the build log saying why.
 
