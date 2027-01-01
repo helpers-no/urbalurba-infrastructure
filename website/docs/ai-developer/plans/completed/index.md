@@ -24,6 +24,7 @@ line, which carries one for the plans whose authors recorded it.
 
 | Plan | Goal | Last updated |
 |------|------|-----------|
+| [ArgoCD's controller gets enough memory, and says when it is down](PLAN-argocd-s-controller-gets-enough-memory-and-says-when-it-is.md) | — | 2027-01-02 |
 | [Grafana seems to be installed with a fixed admin password from the public repository, whatever the operator has chosen](PLAN-grafana-seems-to-be-installed-with-a-fixed-admin-password.md) | — | 2027-01-01 |
 | [github-runner: stale image default + target_host doesn't select the cluster](PLAN-github-runner-stale-image-default-target-host-doesn-t-select.md) | — | 2026-12-28 |
 | [Move header-label-copy + urb Loki retention into product repo (regressed by F5 redeploy, #2920)](PLAN-move-header-label-copy-urb-loki-retention-into-product-repo.md) | — | 2026-12-24 |
