@@ -119,6 +119,23 @@
         state: absent
       changed_when: false
 
+    # A StatefulSet does not replace a pod that never becomes ready, so a new
+    # memory limit would not reach the controller that needs it (urb-agents#3123).
+    - name: 10c. Replace a controller pod that is failing on the old settings
+      ansible.builtin.shell: |
+        sleep 5
+        new=$(kubectl -n {{ argocd_namespace }} get statefulset argocd-application-controller -o jsonpath='{.status.updateRevision}')
+        pod=$(kubectl -n {{ argocd_namespace }} get pod argocd-application-controller-0 --ignore-not-found -o jsonpath='{.metadata.labels.controller-revision-hash} {.status.containerStatuses[0].ready}')
+        set -- $pod
+        if [ -n "$new" ] && [ -n "$1" ] && [ "$1" != "$new" ] && [ "$2" != "true" ]; then
+          kubectl -n {{ argocd_namespace }} delete pod argocd-application-controller-0
+          echo replaced
+        fi
+      environment:
+        KUBECONFIG: "{{ merged_kubeconf_file }}"
+      register: controller_replace
+      changed_when: "'replaced' in controller_replace.stdout"
+
     # Two-Stage Pod Readiness Verification
     - name: 11. Wait for ArgoCD server pods to be ready (Stage 1 - Running)
       kubernetes.core.k8s_info:
