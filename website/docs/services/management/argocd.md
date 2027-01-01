@@ -86,6 +86,17 @@ Managed applications will continue running but will no longer auto-sync from Git
 
 ## Troubleshooting
 
+### A push has no effect
+
+ArgoCD's controller is the part that applies changes. If it is down, apps keep running but nothing is updated. `./uis argocd list` and `register` warn when it is.
+
+```bash
+kubectl get pod -n argocd argocd-application-controller-0    # many restarts: it is being stopped
+kubectl top pod -n argocd --containers                       # memory in use
+```
+
+The usual cause is too little memory. UIS gives it 512 Mi (256 Mi before 1.6.322, which was too little). `./uis deploy argocd` applies the current limit, also to a controller that is stuck restarting. With many apps it may need more: raise `controller.resources.limits.memory` in `manifests/220-argocd-config.yaml` and deploy again.
+
 **Pod won't start:**
 ```bash
 kubectl describe pod -n argocd -l app.kubernetes.io/name=argocd-server

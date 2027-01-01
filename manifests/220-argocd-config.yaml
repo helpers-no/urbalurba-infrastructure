@@ -85,14 +85,16 @@ repoServer:
 
 # Application controller configuration - ESSENTIAL COMPONENT
 # This is the core controller that manages your applications
+# ⚠️ 256Mi was not enough: on a cluster with a handful of apps the controller
+# was killed at every start, and no push reached any app (urb-agents#3123).
 controller:
   resources:
     limits:
-      cpu: 200m
-      memory: 256Mi
+      cpu: 500m
+      memory: 512Mi
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 250m
+      memory: 256Mi
 
 # Dex server (SSO connector) - OPTIONAL COMPONENT
 # Can be disabled if you're not using SSO/OIDC authentication

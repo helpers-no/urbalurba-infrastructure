@@ -2639,6 +2639,18 @@ _argocd_namespace_workloads() {
         | awk 'NF { print $1 }'
 }
 
+# A controller that is down changes nothing and says nothing: pushes just have
+# no effect (urb-agents#3123). Quiet when ArgoCD is not installed.
+_argocd_warn_if_controller_down() {
+    local kubeconf="$1" state ready restarts
+    state=$(kubectl get pod argocd-application-controller-0 -n argocd --kubeconfig="$kubeconf" \
+        -o jsonpath='{.status.containerStatuses[0].ready} {.status.containerStatuses[0].restartCount}' 2>/dev/null) || return 0
+    read -r ready restarts <<<"$state"
+    [[ "$ready" == "true" ]] && return 0
+    log_warn "ArgoCD's controller is not running (restarted ${restarts:-0} times): no push reaches any app until it is."
+    log_warn "  If it was just installed, wait a minute. Otherwise: ./uis deploy argocd"
+}
+
 cmd_argocd_register() {
     local app_name="${1:-}"
     local repo_url="${2:-}"
@@ -2721,6 +2733,8 @@ cmd_argocd_register() {
         echo ""
     fi
 
+    _argocd_warn_if_controller_down "$kubeconf"
+
     echo "App name:    $app_name"
     echo "Repository:  $repo_url"
     echo ""
@@ -2776,6 +2790,7 @@ cmd_argocd_list() {
     # refusal that exits 0 is the defect it was written to remove
     # (urb-agents#1575).
     ansible-playbook "$ANSIBLE_DIR/argocd-list-apps.yml" || return "$EXIT_GENERAL_ERROR"
+    _argocd_warn_if_controller_down "/mnt/urbalurbadisk/.uis.secrets/generated/kubeconfig/kubeconf-all"
 }
 
 cmd_argocd_verify() {
