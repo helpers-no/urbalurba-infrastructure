@@ -8,6 +8,10 @@ sidebar_position: 4
 
 The `uis` CLI manages ArgoCD applications on the cluster. You register a GitHub repository, and the platform creates a namespace, deploys your manifests, and sets up routing automatically.
 
+## When the first deploy fails
+
+Since 1.6.310 `register` removes nothing when it fails. It says which image could not be fetched, or shows the last log lines of an app that starts and stops again. Fix it and push, or give up with `uis argocd remove <name>`.
+
 ## What an application may touch
 
 Since 1.6.305, `register` gives each application its own ArgoCD project. From its repository it can create objects in **its own namespace only**, nothing cluster-wide, and no pod that reaches the node (`hostPath`, privileged, host network). A manifest that tries is refused, and ArgoCD shows why.

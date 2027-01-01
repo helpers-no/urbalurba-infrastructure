@@ -11,6 +11,6 @@ check "the Application is not in the default project" "! grep -qE '^ +project: d
 check "the Application uses its own project" "grep -qE '^ +project: \"\\{\\{ app_name \\}\\}\"$' '$R'"
 check "the project allows nothing cluster-wide" "grep -qE '^ +clusterResourceWhitelist: \\[\\]$' '$R'"
 check "the namespace enforces pod security" "grep -q 'pod-security.kubernetes.io/enforce: baseline' '$R'"
-check "a failed registration removes the project" "grep -q 'CLEANUP 2b' '$R'"
+check "a failed registration removes nothing" "! sed -n '/^      rescue:/,\$p' '$R' | grep -q 'state: absent'"
 check "remove deletes the project" "grep -q 'kind: AppProject' '$D'"
 exit $fail
