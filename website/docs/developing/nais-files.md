@@ -36,7 +36,7 @@ An app is always found by its own name: a namespace given in the file is not use
 
 ## A database
 
-The converted app reads `<PREFIX>_HOST`, `_PORT`, `_DATABASE`, `_USERNAME`, `_PASSWORD`, `_URL` and `_JDBC_URL` from a secret called `<app>-db`. Make the database and the secret once, on the platform (`NOTES.md` gives the exact line):
+The converted app reads `<PREFIX>_HOST`, `_PORT`, `_DATABASE`, `_USERNAME`, `_PASSWORD`, `_URL` and `_JDBC_URL` from a secret called `<app>-db`. As on NAIS, `_JDBC_URL` carries the user and password. Make the database and the secret once, on the platform (`NOTES.md` gives the exact line):
 
 ```bash
 uis configure postgresql --app <app> --namespace <app> --secret-name-prefix <app> --env-prefix DB

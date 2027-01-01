@@ -26,7 +26,7 @@ print_test_section "--env-prefix"
 start_test "the keys are made from the URL"
 PG_ENV_PREFIX=DB; _pg_create_secret ns shop-db "$URL"
 for k in "DB_HOST=db.example.svc " "DB_PORT=5432 " "DB_DATABASE=shop_db " "DB_USERNAME=shop " "DB_PASSWORD=pw123 " \
-         "DB_JDBC_URL=jdbc:postgresql://db.example.svc:5432/shop_db " "DATABASE_URL=$URL "; do
+         "DB_JDBC_URL=jdbc:postgresql://db.example.svc:5432/shop_db?user=shop&password=pw123 " "DATABASE_URL=$URL "; do
     grep -qF -- "$k" "$LOG" || { fail_test "missing $k in: $(cat "$LOG")"; break; }
 done && grep -qF DB_JDBC_URL "$LOG" && pass_test
 

@@ -356,7 +356,7 @@ _pg_create_secret() {
                --from-literal="${prefix}_DATABASE=$database"
                --from-literal="${prefix}_USERNAME=${creds%%:*}" --from-literal="${prefix}_PASSWORD=${creds#*:}"
                --from-literal="${prefix}_URL=$database_url"
-               --from-literal="${prefix}_JDBC_URL=jdbc:postgresql://$hostport/$database")
+               --from-literal="${prefix}_JDBC_URL=jdbc:postgresql://$hostport/$database?user=${creds%%:*}&password=${creds#*:}")
         annotate=("urbalurba.io/env-prefix=$prefix")
     fi
 
@@ -569,6 +569,7 @@ configure_service() {
                 echo "Database '$database_name' already exists — no stored credential to reuse; minting a new one." >&2
             fi
             app_password=$(openssl rand -base64 24 | tr -d '/+=' | head -c 32)
+            app_password=${app_password//h2/hx}   # an app may read 'h2' in a JDBC URL as a database type
             rotated=true
         fi
 
@@ -708,6 +709,7 @@ EOF
     # Generate per-app password (2UIS — UIS does not store this)
     local app_password
     app_password=$(openssl rand -base64 24 | tr -d '/+=' | head -c 32)
+    app_password=${app_password//h2/hx}   # an app may read 'h2' in a JDBC URL as a database type
 
     echo "Ensuring role '$username' exists with the password about to be published..." >&2
 
