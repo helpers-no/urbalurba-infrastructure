@@ -60,6 +60,24 @@
         msg: "Grafana config file not found: {{ grafana_config_file }}"
       when: not grafana_values_file.stat.exists
 
+    - name: 6b. Read the Grafana admin password the operator has set
+      kubernetes.core.k8s_info:
+        kind: Secret
+        name: urbalurba-secrets
+        namespace: "{{ namespace }}"
+        context: "{{ _target }}"
+      register: grafana_secret
+      no_log: true
+
+    - name: 6c. Fail if there is no admin password to use
+      ansible.builtin.fail:
+        msg: >-
+          urbalurba-secrets in namespace {{ namespace }} has no grafana-admin-password.
+          Run './uis secrets generate && ./uis secrets apply', then deploy again.
+      when: >-
+        grafana_secret.resources | length == 0 or
+        (grafana_secret.resources[0].data['grafana-admin-password'] | default('') | length == 0)
+
     - name: 7. Install/upgrade Grafana with datasources
       kubernetes.core.helm:
         name: grafana
@@ -70,6 +88,14 @@
         context: "{{ _target }}"
         values_files:
           - "{{ grafana_config_file }}"
+        values:
+          podAnnotations:
+            urbalurba.io/secret-version: "{{ grafana_secret.resources[0].metadata.resourceVersion }}"
+
+    - name: 7b. Wait for the Grafana rollout to finish
+      ansible.builtin.command: >
+        kubectl rollout status deployment/grafana -n {{ namespace }} --context {{ _target }} --timeout=300s
+      changed_when: false
 
     - name: 8. Wait for Grafana pods to be ready
       kubernetes.core.k8s_info:
@@ -86,27 +112,29 @@
         grafana_pods.resources[0].status.phase == "Running" and
         grafana_pods.resources[0].status.containerStatuses[0].ready == true
 
-    # ⚠️ EVERY PROBE BELOW STARTS WITH `sleep 2`. IT IS LOAD-BEARING.
-    #
-    # `kubectl run --rm -i` attaches to the pod to capture its output. curl
-    # finishes in milliseconds, so the container can reach Completed before the
-    # attach is established; kubectl then falls back to streaming logs from a pod
-    # that is already terminating and returns rc=0 with EMPTY STDOUT.
-    #
-    # Every `until:` here asserts on stdout, so a perfectly successful HTTP call
-    # reads as a failure. Measured directly: two back-to-back runs of task 13's
-    # exact command returned rc=0 with no HTTP_CODE in stdout at all.
-    #
-    # That is the real source of the flake this playbook has been chasing - it is
-    # load-dependent, which is why a DIFFERENT check failed on each deploy, and
-    # why widening retries only ever reduced the odds instead of fixing it.
-    # The sleep keeps the container alive and idle until kubectl has attached.
+    # Grafana stores the admin password in its database and reads the setting only
+    # when that database is first created. Without this, an existing install keeps
+    # its old password. Passed on stdin so it is never on a command line.
+    - name: 8b. Set the stored admin password to the one in urbalurba-secrets
+      ansible.builtin.command:
+        argv: [kubectl, exec, -i, deploy/grafana, -c, grafana, -n, "{{ namespace }}", --context, "{{ _target }}", --,
+               grafana, cli, --homepath, /usr/share/grafana, admin, reset-admin-password, --password-from-stdin]
+        stdin: "{{ grafana_secret.resources[0].data['grafana-admin-password'] | b64decode }}"
+        stdin_add_newline: true
+      register: grafana_password_reset
+      retries: 5
+      delay: 10
+      until: grafana_password_reset.rc == 0
+      no_log: true
+
+    # The probes run inside the Grafana pod and log in with the pod's own
+    # GF_SECURITY_ADMIN_* variables, so no password appears in a pod spec or log.
     - name: 9. Test Grafana health endpoint
       ansible.builtin.command: >
-        kubectl run curl-test-grafana-health --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=10s --
-        /bin/sh -c 'sleep 2; curl -s -o /dev/null -w "HTTP_CODE:%{http_code}"
-        http://grafana.{{ namespace }}.svc.cluster.local:80/api/health'
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'curl -s -o /dev/null -w "HTTP_CODE:%{http_code}"
+        http://localhost:3000/api/health'
       register: grafana_health_test
       retries: 10
       delay: 10
@@ -115,10 +143,10 @@
 
     - name: 10. Test Prometheus datasource connectivity
       ansible.builtin.command: >
-        kubectl run curl-test-grafana-prometheus --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=10s --
-        /bin/sh -c 'sleep 2; curl -s -u admin:SecretPassword1 -o /dev/null -w "HTTP_CODE:%{http_code}"
-        "http://grafana.{{ namespace }}.svc.cluster.local:80/api/datasources/proxy/1/api/v1/status/runtimeinfo"'
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'curl -s -u "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" -o /dev/null -w "HTTP_CODE:%{http_code}"
+        "http://localhost:3000/api/datasources/proxy/1/api/v1/status/runtimeinfo"'
       register: grafana_prometheus_test
       retries: 12
       delay: 5
@@ -127,10 +155,10 @@
 
     - name: 11. Test Loki datasource connectivity
       ansible.builtin.command: >
-        kubectl run curl-test-grafana-loki --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=10s --
-        /bin/sh -c 'sleep 2; curl -s -u admin:SecretPassword1 -o /dev/null -w "HTTP_CODE:%{http_code}"
-        "http://grafana.{{ namespace }}.svc.cluster.local:80/api/datasources/proxy/2/loki/api/v1/labels"'
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'curl -s -u "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" -o /dev/null -w "HTTP_CODE:%{http_code}"
+        "http://localhost:3000/api/datasources/proxy/2/loki/api/v1/labels"'
       register: grafana_loki_test
       retries: 12
       delay: 5
@@ -139,10 +167,10 @@
 
     - name: 12. Test Tempo datasource connectivity
       ansible.builtin.command: >
-        kubectl run curl-test-grafana-tempo --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=10s --
-        /bin/sh -c 'sleep 2; curl -s -u admin:SecretPassword1 -o /dev/null -w "HTTP_CODE:%{http_code}"
-        "http://grafana.{{ namespace }}.svc.cluster.local:80/api/datasources/proxy/3/ready"'
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'curl -s -u "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" -o /dev/null -w "HTTP_CODE:%{http_code}"
+        "http://localhost:3000/api/datasources/proxy/3/ready"'
       register: grafana_tempo_test
       retries: 12
       delay: 5
@@ -151,11 +179,11 @@
 
     - name: 13. Test Prometheus data query via Grafana
       ansible.builtin.command: >
-        kubectl run curl-test-grafana-prometheus-data --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=15s --
-        /bin/sh -c 'sleep 2; curl -s -u admin:SecretPassword1 -w "HTTP_CODE:%{http_code}"
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'curl -s -u "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" -w "HTTP_CODE:%{http_code}"
         --data-urlencode "query=up"
-        "http://grafana.{{ namespace }}.svc.cluster.local:80/api/datasources/proxy/1/api/v1/query"'
+        "http://localhost:3000/api/datasources/proxy/1/api/v1/query"'
       register: grafana_prometheus_data_test
       # The ONLY probe left that aborts the deploy, so it keeps a wide backstop.
       # It is only ever a backstop now: with the attach fix above this probe
@@ -189,9 +217,9 @@
 
     - name: 16. VERIFY - Query Loki via Grafana for E2E test logs
       ansible.builtin.command: >
-        kubectl run grafana-verify-loki-e2e --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=20s --
-        /bin/sh -c 'sleep 2; NOW=$(date +%s); START=$((NOW-900)); curl -s -u admin:SecretPassword1 -G --data-urlencode "query={service_name=\"telemetrygen\"}" --data-urlencode "start=${START}000000000" --data-urlencode "end=${NOW}000000000" --data-urlencode "limit=5" "http://grafana.{{ namespace }}.svc.cluster.local:80/api/datasources/proxy/2/loki/api/v1/query_range"'
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'NOW=$(date +%s); START=$((NOW-900)); curl -s -u "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" -G --data-urlencode "query={service_name=\"telemetrygen\"}" --data-urlencode "start=${START}000000000" --data-urlencode "end=${NOW}000000000" --data-urlencode "limit=5" "http://localhost:3000/api/datasources/proxy/2/loki/api/v1/query_range"'
       register: grafana_loki_e2e_verify
       # Reported, not fatal. Keeps a wide window for a genuinely slow flush,
       # but in practice now passes first try - the failures attributed to
@@ -225,9 +253,9 @@
 
     - name: 19. VERIFY - Query Tempo via Grafana for E2E test traces
       ansible.builtin.command: >
-        kubectl run grafana-verify-tempo-e2e --image=curlimages/curl --rm -i --restart=Never
-        -n {{ namespace }} --context {{ _target }} --timeout=20s --
-        /bin/sh -c 'sleep 2; NOW=$(date +%s); START=$((NOW-900)); curl -s -u admin:SecretPassword1 -G --data-urlencode "q={.service.name=\"grafana-e2e-validation\"}" --data-urlencode "start=$START" --data-urlencode "end=$NOW" --data-urlencode "limit=5" "http://grafana.{{ namespace }}.svc.cluster.local:80/api/datasources/proxy/3/api/search"'
+        kubectl exec deploy/grafana -c grafana
+        -n {{ namespace }} --context {{ _target }} --
+        /bin/sh -c 'NOW=$(date +%s); START=$((NOW-900)); curl -s -u "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" -G --data-urlencode "q={.service.name=\"grafana-e2e-validation\"}" --data-urlencode "start=$START" --data-urlencode "end=$NOW" --data-urlencode "limit=5" "http://localhost:3000/api/datasources/proxy/3/api/search"'
       register: grafana_tempo_e2e_verify
       # Tempo only makes a trace searchable once the block is flushed, so this
       # keeps the widest window. Like the others it now passes first try.
@@ -408,7 +436,7 @@
           - "Service endpoints:"
           - "  📊 Grafana UI: grafana.monitoring.svc.cluster.local:80"
           - "  🔗 Health check: grafana.monitoring.svc.cluster.local:80/api/health"
-          - "  👤 Credentials: admin / SecretPassword1"
+          - "  👤 Login: admin / DEFAULT_ADMIN_PASSWORD (from urbalurba-secrets)"
           - ""
           - "Datasource connectivity tests:"
           - "  🏥 Health endpoint: {{ 'PASS ✅' if grafana_health_test.stdout.find('HTTP_CODE:200') != -1 else 'FAIL ❌' }}"

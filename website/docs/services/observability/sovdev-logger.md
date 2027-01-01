@@ -667,7 +667,7 @@ kubectl exec -n monitoring loki-0 -c loki -- \
 ### **View Logs in Grafana**
 
 1. Open `http://grafana.localhost`
-2. Login: `admin` / `SecretPassword1`
+2. Login: `admin` with your `DEFAULT_ADMIN_PASSWORD`
 3. Navigate to **Explore** → Select **Loki** datasource
 4. Query:
    ```logql

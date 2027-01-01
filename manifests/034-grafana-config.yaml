@@ -28,8 +28,18 @@
 #   kubectl get svc -n monitoring grafana
 #   Access UI: http://grafana.localhost (after IngressRoute deployment)
 
-adminUser: admin
-adminPassword: SecretPassword1
+# The admin login comes from urbalurba-secrets (DEFAULT_ADMIN_PASSWORD), never from this file.
+admin:
+  existingSecret: urbalurba-secrets
+  userKey: grafana-admin-user
+  passwordKey: grafana-admin-password
+
+# The data volume is ReadWriteOnce, so the old pod must go before the new one starts.
+deploymentStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 0
+    maxUnavailable: 1
 
 datasources:
   datasources.yaml:
