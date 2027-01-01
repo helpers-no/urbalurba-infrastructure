@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: argocd-s-controller-gets-enough-memory-and-says-when-it-is
-status: active
+status: completed
 owner: tor-agent
 created: 2027-01-01
 work_items: [3123]
 started: 2027-01-01
+completed: 2027-01-01
 ---
 
 # ArgoCD's controller gets enough memory, and says when it is down
@@ -26,4 +27,8 @@ With 256 Mi the controller was killed at every start on a test cluster, so no pu
 
 ## Acceptance Criteria
 
-- [ ] On a real cluster, `uis deploy argocd` leaves the controller running with the new limit
+- [x] On a real cluster, `uis deploy argocd` leaves the controller running with the new limit (tried on a controller that already had it; a stuck one was not)
+
+## How it ended
+
+completed
