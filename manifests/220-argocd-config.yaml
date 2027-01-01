@@ -19,6 +19,7 @@ global:
 configs:
   # General configurations through ConfigMap
   cm:
+    server.rbac.log.enforce.enable: "true"
     # Administrative settings
     admin.enabled: "true"  # Allow admin operations
     # Timeouts and performance
@@ -37,8 +38,9 @@ configs:
   
   # RBAC configuration - simplified for development
   rbac:
-    # Default role for new users - readonly is sufficient for most dev use cases
-    policy.default: "role:readonly"
+    # No access unless given. With a default role every login could read every
+    # app and its logs, and no later rule could take that back.
+    policy.default: ""
 
 # Server configuration - ESSENTIAL COMPONENT
 # The server provides the API and UI for ArgoCD
