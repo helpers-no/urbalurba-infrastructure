@@ -49,6 +49,12 @@
     bao_auth_mount: "kubernetes"
     bao_seed_secret_namespace: "default"
     bao_seed_secret_name: "urbalurba-secrets"
+    # Only these namespaces may use the openbao store. Add more, one per line, in
+    # .uis.extend/bao-store-namespaces.conf.
+    bao_store_namespaces_file: "/mnt/urbalurbadisk/.uis.extend/bao-store-namespaces.conf"
+    bao_store_namespaces: >-
+      {{ [eso_namespace] + (lookup('ansible.builtin.file', bao_store_namespaces_file, errors='ignore')
+         | default('', true)).splitlines() | map('trim') | reject('equalto', '') | reject('match', '#') | list }}
 
   tasks:
     - name: 1. Check if required variables are provided
@@ -455,6 +461,29 @@
       no_log: true
       changed_when: true
 
+    # Checked before anything is written to the store, so a refusal changes no secret.
+    - name: 35b. Which ExternalSecrets already use the openbao store
+      kubernetes.core.k8s_info:
+        api_version: "{{ eso_crd_api_version }}"
+        kind: ExternalSecret
+        kubeconfig: "{{ merged_kubeconf_file }}"
+      register: bao_existing_es
+
+    - name: 35c. Stop if restricting the store would cut one of them off
+      ansible.builtin.fail:
+        msg: >-
+          These namespaces have an ExternalSecret using the openbao store but are not allowed to:
+          {{ bao_store_outside | join(', ') }}. If they should keep it, add each on its own line to
+          .uis.extend/bao-store-namespaces.conf and run again. If you do not recognise one, remove
+          its ExternalSecret.
+      vars:
+        bao_store_outside: >-
+          {{ bao_existing_es.resources
+             | selectattr('spec.secretStoreRef', 'defined')
+             | selectattr('spec.secretStoreRef.name', 'equalto', 'openbao')
+             | map(attribute='metadata.namespace') | unique | difference(bao_store_namespaces) }}
+      when: bao_store_outside | length > 0
+
     - name: 36. Does urbalurba-secrets exist, to seed from
       kubernetes.core.k8s_info:
         kind: Secret
@@ -519,6 +548,8 @@
           metadata:
             name: openbao
           spec:
+            conditions:
+              - namespaces: "{{ bao_store_namespaces }}"
             provider:
               vault:
                 server: "http://{{ bao_services.resources[0].metadata.name }}.{{ bao_namespace }}.svc:{{ bao_port }}"

@@ -17,6 +17,17 @@ Secrets management (KV v2 + kubernetes auth), exposed to the cluster via a Clust
 | **Helm chart** | `openbao/openbao` |
 | **Default namespace** | `bao` |
 
+## Which namespaces may use the store
+
+Since 1.6.304 the `openbao` store can only be used from the `external-secrets` namespace, unless you allow more. Before that, an `ExternalSecret` in **any** namespace could read everything in the store, including the copy of `urbalurba-secrets` that `uis deploy bao` writes there.
+
+- **Local or single cluster:** add each namespace on its own line in `.uis.extend/bao-store-namespaces.conf`, then `./uis deploy bao`.
+- **Proxmox playbooks:** `-e '{"bao_store_extra_namespaces": ["monitoring"]}'`, on every run.
+
+If an existing `ExternalSecret` would be cut off, the playbook stops and names the namespace. It checks `spec.secretStoreRef` only.
+
+**Until the store is redeployed it stays open.** Restricting it also does not stop someone who can run a pod in the `default` namespace from mounting the secret there.
+
 ## What It Does
 
 OpenBao holds this platform's secrets in production
