@@ -50,6 +50,20 @@ spec:
         tier: db-f1-micro
         databases: [ { name: goods, envVarPrefix: DB } ]
 YAML
+app review <<'YAML'
+apiVersion: nais.io/v1alpha1
+kind: Application
+metadata: { name: shop, namespace: team, labels: { team: a }, annotations: { other.io/x: "1" } }
+spec:
+  image: x
+  env:
+    - name: EMPTY
+      value:
+  accessPolicy:
+    outbound:
+      rules:
+        - { application: stock, namespace: teamb }
+YAML
 run() { python3 "$C" --app-dir "$T/$1" --image img:1 --out "$T/out-$1" >"$T/$1.log" 2>&1; }
 check "an ordinary file converts" "run ok"
 check "the image is the one given" "grep -q 'image: img:1' '$T/out-ok/deployment.yaml'"
@@ -64,4 +78,7 @@ check "and nothing is written" "[[ ! -e '$T/out-kafka' ]]"
 check "a database converts" "run db"
 check "the app reads it from the secret configure makes" "grep -q 'key: DB_JDBC_URL' '$T/out-db/deployment.yaml' && grep -q 'name: shop-db' '$T/out-db/deployment.yaml'"
 check "the command to run once is given" "grep -q -- '--env-prefix DB' '$T/out-db/NOTES.md'"
+check "a rule's namespace is not used" "run review && grep -q 'externalName: stock.stock.svc' '$T/out-review/signposts.yaml'"
+check "labels, namespace and annotations are said" "grep -q 'metadata.labels' '$T/out-review/NOTES.md' && grep -q \"metadata.namespace 'team'\" '$T/out-review/NOTES.md' && grep -q 'other.io/x' '$T/out-review/NOTES.md'"
+check "an empty value stays empty" "! grep -q 'None' '$T/out-review/deployment.yaml'"
 exit $fail

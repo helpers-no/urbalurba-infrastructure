@@ -64,6 +64,11 @@ def convert(doc, beside, image):
     if not NAME.match(name):
         raise Refused("metadata.name '%s' cannot be used as a name" % name)
     spec = dict(doc.get("spec") or {})
+    if meta.get("labels"):
+        notes.append("metadata.labels left out: %s." % ", ".join(sorted(meta["labels"])))
+    if meta.get("namespace") and meta["namespace"] != name:
+        notes.append("metadata.namespace '%s' left out: each app gets a namespace with its own name."
+                     % meta["namespace"])
 
     # Secrets that a file beside the app would have made.
     unmade = set()
@@ -89,7 +94,8 @@ def convert(doc, beside, image):
         if isinstance(item.get("value"), bool):
             item = dict(item, value=str(item["value"]).lower())
         elif "value" in item:
-            item = dict(item, value=str(item["value"]))
+            # "value:" with nothing after it is empty, not the word None.
+            item = dict(item, value="" if item["value"] is None else str(item["value"]))
         env[item["name"]] = item
     container["env"] = list(env.values())
 
@@ -154,7 +160,7 @@ def convert(doc, beside, image):
     for key, value in (meta.get("annotations") or {}).items():
         if key in ("nais.io/run-as-user", "nais.io/run-as-group"):
             security["runAsUser" if key.endswith("user") else "runAsGroup"] = int(value)
-        elif key.startswith("nais.io/"):
+        else:
             notes.append("annotation %s left out." % key)
     if security:
         pod["securityContext"] = security
@@ -199,14 +205,14 @@ def convert(doc, beside, image):
         for rule in (policy.get("outbound") or {}).get("rules") or []:
             target = rule.get("application")
             if target and target != "*" and target != name and NAME.match(target):
-                namespace = rule.get("namespace", target)
-                if not NAME.match(str(namespace)):
-                    refused.append("accessPolicy.outbound.rules.namespace '%s'" % namespace)
-                    continue
+                # In UIS an app's namespace is its own name, whatever the file says.
+                if rule.get("namespace") not in (None, target):
+                    notes.append("namespace '%s' of the rule for '%s' left out: UIS finds an app by its name."
+                                 % (rule["namespace"], target))
                 signposts.append({"apiVersion": "v1", "kind": "Service",
                                   "metadata": {"name": target},
                                   "spec": {"type": "ExternalName",
-                                           "externalName": "%s.%s.svc.cluster.local" % (target, namespace)}})
+                                           "externalName": "%s.%s.svc.cluster.local" % (target, target)}})
                 notes.append("http://%s leads to the app '%s', when that app is deployed." % (target, target))
 
     refused.extend(sorted("spec.%s" % k for k in spec))

@@ -32,7 +32,7 @@ uis argocd register app https://github.com/owner/repo uis/app
 | gcp.sqlInstances | A database in the shared PostgreSQL, with the same variable names. See below |
 | anything else | Refused, and named |
 
-What was left out is listed in `NOTES.md` beside the files. `{{ }}` values come from `.nais/dev.yaml` and `--var name=value`.
+An app is always found by its own name: a namespace given in the file is not used. What was left out is listed in `NOTES.md` beside the files. `{{ }}` values come from `.nais/dev.yaml` and `--var name=value`.
 
 ## A database
 
