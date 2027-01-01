@@ -4,7 +4,7 @@ title: Deploy from a NAIS file
 
 # Deploy from a NAIS file
 
-If your app has a `.nais/app.yaml`, UIS can make its own files from it. This is a first version (1.6.314): **databases are not handled yet**, and a file that asks for one is refused.
+If your app has a `.nais/app.yaml`, UIS can make its own files from it. This is a first version. One PostgreSQL database per app is handled, since 1.6.316.
 
 ```bash
 python3 provision-host/uis/lib/nais-convert.py \\
@@ -29,6 +29,17 @@ uis argocd register app https://github.com/owner/repo uis/app
 | accessPolicy | Limits are **not** applied: everything on the server can call the app. Outbound app names work as short names |
 | ingresses | Replaced by `http://<name>.<your domain>` |
 | observability, Unleash tokens | Left out |
+| gcp.sqlInstances | A database in the shared PostgreSQL, with the same variable names. See below |
 | anything else | Refused, and named |
 
 What was left out is listed in `NOTES.md` beside the files. `{{ }}` values come from `.nais/dev.yaml` and `--var name=value`.
+
+## A database
+
+The converted app reads `<PREFIX>_HOST`, `_PORT`, `_DATABASE`, `_USERNAME`, `_PASSWORD`, `_URL` and `_JDBC_URL` from a secret called `<app>-db`. Make the database and the secret once, on the platform (`NOTES.md` gives the exact line):
+
+```bash
+uis configure postgresql --app <app> --namespace <app> --secret-name-prefix <app> --env-prefix DB
+```
+
+Do it before or after `register`; the app starts when the secret is there. Nobody backs this database up for you.

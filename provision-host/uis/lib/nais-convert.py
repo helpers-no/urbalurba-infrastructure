@@ -93,6 +93,38 @@ def convert(doc, beside, image):
         env[item["name"]] = item
     container["env"] = list(env.values())
 
+    # First in the list, so the app's own env can refer to them as $(NAME).
+    database_env = []
+    gcp = spec.pop("gcp", None) or {}
+    refused.extend("spec.gcp.%s" % k for k in gcp if k != "sqlInstances")
+    instances = gcp.get("sqlInstances") or []
+    if instances:
+        instance = instances[0]
+        databases = instance.get("databases") or [{"name": instance.get("name", name)}]
+        if len(instances) > 1 or len(databases) > 1:
+            refused.append("more than one database")
+        elif not str(instance.get("type", "POSTGRES_")).startswith("POSTGRES_"):
+            refused.append("a database that is not PostgreSQL (%s)" % instance["type"])
+        else:
+            prefix = databases[0].get("envVarPrefix") or "NAIS_DATABASE_%s_%s" % (name, databases[0]["name"])
+            prefix = prefix.upper().replace("-", "_")
+            if not re.match(r"^[A-Z][A-Z0-9_]*$", prefix):
+                refused.append("envVarPrefix '%s'" % prefix)
+            for key in ("HOST", "PORT", "DATABASE", "USERNAME", "PASSWORD", "URL", "JDBC_URL"):
+                variable = "%s_%s" % (prefix, key)
+                database_env.append({"name": variable, "valueFrom": {"secretKeyRef": {
+                    "name": name + "-db", "key": variable}}})
+            notes.append("A database in the shared PostgreSQL. Run once, on the platform: "
+                         "uis configure postgresql --app %s --namespace %s --secret-name-prefix %s "
+                         "--env-prefix %s" % (name, name, name, prefix))
+            left = sorted((set(instance) - {"name", "type", "databases"}))
+            if left or "type" in instance:
+                notes.append("database settings left out: %s (UIS's own PostgreSQL version is used, "
+                             "asked for: %s)." % (", ".join(left) or "none", instance.get("type", "any")))
+    if database_env:
+        own = {e["name"] for e in container["env"]}
+        container["env"] = [e for e in database_env if e["name"] not in own] + container["env"]
+
     sources = []
     for item in spec.pop("envFrom", None) or []:
         if set(item) != {"secret"}:
@@ -177,10 +209,6 @@ def convert(doc, beside, image):
                                            "externalName": "%s.%s.svc.cluster.local" % (target, namespace)}})
                 notes.append("http://%s leads to the app '%s', when that app is deployed." % (target, target))
 
-    if "gcp" in spec:
-        # Said before it is made: an app may hide a missing database.
-        spec.pop("gcp")
-        refused.append("gcp (databases are not handled yet)")
     refused.extend(sorted("spec.%s" % k for k in spec))
     if refused:
         raise Refused("not supported: " + ", ".join(refused))

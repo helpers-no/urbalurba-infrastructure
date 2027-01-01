@@ -337,17 +337,44 @@ _pg_create_secret() {
     local database_url="$3"
     local kubeconf="${KUBECONF:-/mnt/urbalurbadisk/.uis.secrets/generated/kubeconfig/kubeconf-all}"
 
+    # --env-prefix DB also writes DB_HOST, DB_PORT and so on, the names a NAIS app
+    # reads. The prefix is remembered on the Secret, so a later run without the
+    # flag does not take the keys away from a running app.
+    local prefix="${PG_ENV_PREFIX:-}"
+    if [[ -z "$prefix" ]]; then
+        prefix=$(kubectl get secret "$secret_name" -n "$ns" --kubeconfig="$kubeconf" \
+            -o jsonpath='{.metadata.annotations.urbalurba\.io/env-prefix}' 2>/dev/null || true)
+    fi
+    local extra=() annotate=()
+    if [[ -n "$prefix" ]]; then
+        # postgresql://user:password@host:port/database
+        local rest="${database_url#*://}"
+        local creds="${rest%%@*}" at="${rest#*@}"
+        local hostport="${at%%/*}" database="${at#*/}"
+        local host="${hostport%%:*}" port="${hostport##*:}"
+        extra=(--from-literal="${prefix}_HOST=$host" --from-literal="${prefix}_PORT=$port"
+               --from-literal="${prefix}_DATABASE=$database"
+               --from-literal="${prefix}_USERNAME=${creds%%:*}" --from-literal="${prefix}_PASSWORD=${creds#*:}"
+               --from-literal="${prefix}_URL=$database_url"
+               --from-literal="${prefix}_JDBC_URL=jdbc:postgresql://$hostport/$database")
+        annotate=("urbalurba.io/env-prefix=$prefix")
+    fi
+
     # ⚠️ Labelled, so a person or a rebuild can tell this from a hand-made
     # Secret of the same name. Nothing marked it before, which is the same gap
     # the oauth2-proxy objects carry labels to close (urb-agents#1700 item 4).
     kubectl create secret generic "$secret_name" \
         --namespace="$ns" \
         --from-literal=DATABASE_URL="$database_url" \
+        "${extra[@]}" \
         --kubeconfig="$kubeconf" \
         --dry-run=client -o yaml 2>/dev/null \
         | kubectl label --local -f - --dry-run=client -o yaml \
             "app.kubernetes.io/managed-by=uis" \
             "urbalurba.io/generated-by=configure-postgresql" 2>/dev/null \
+        | if [[ ${#annotate[@]} -gt 0 ]]; then
+              kubectl annotate --local -f - --dry-run=client -o yaml "${annotate[@]}" 2>/dev/null
+          else cat; fi \
         | kubectl apply --kubeconfig="$kubeconf" -f - >/dev/null 2>&1
 }
 
@@ -438,6 +465,15 @@ configure_service() {
         if [[ -n "$namespace" ]]; then
             echo "    then: kubectl delete secret $secret_name -n $namespace" >&2
         fi
+        return 1
+    fi
+
+    local PG_ENV_PREFIX="${12:-}"
+    if [[ -n "$PG_ENV_PREFIX" ]] && { [[ ! "$PG_ENV_PREFIX" =~ ^[A-Z][A-Z0-9_]*$ ]] || [[ -z "$namespace" ]]; }; then
+        if [[ "$json_output" == true ]]; then
+            _configure_error "usage" "$service_id" "--env-prefix takes capital letters, digits and _, and needs --namespace"
+        fi
+        log_error "--env-prefix takes capital letters, digits and _, and needs --namespace."
         return 1
     fi
 

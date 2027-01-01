@@ -37,6 +37,19 @@ metadata: { name: shop }
 spec: { image: x, kafka: { pool: a } }
 YAML
 
+app db <<'YAML'
+apiVersion: nais.io/v1alpha1
+kind: Application
+metadata: { name: shop }
+spec:
+  image: x
+  gcp:
+    sqlInstances:
+      - name: shop
+        type: POSTGRES_16
+        tier: db-f1-micro
+        databases: [ { name: goods, envVarPrefix: DB } ]
+YAML
 run() { python3 "$C" --app-dir "$T/$1" --image img:1 --out "$T/out-$1" >"$T/$1.log" 2>&1; }
 check "an ordinary file converts" "run ok"
 check "the image is the one given" "grep -q 'image: img:1' '$T/out-ok/deployment.yaml'"
@@ -48,4 +61,7 @@ cp -r "$T/out-ok" "$T/first"; run ok
 check "the same input gives the same files" "diff -r '$T/first' '$T/out-ok'"
 check "an unsupported field is refused by name" "! run kafka && grep -q 'spec.kafka' '$T/kafka.log'"
 check "and nothing is written" "[[ ! -e '$T/out-kafka' ]]"
+check "a database converts" "run db"
+check "the app reads it from the secret configure makes" "grep -q 'key: DB_JDBC_URL' '$T/out-db/deployment.yaml' && grep -q 'name: shop-db' '$T/out-db/deployment.yaml'"
+check "the command to run once is given" "grep -q -- '--env-prefix DB' '$T/out-db/NOTES.md'"
 exit $fail
