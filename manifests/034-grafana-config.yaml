@@ -74,6 +74,9 @@ datasources:
 persistence:
   enabled: true
   size: 10Gi
+  # Without this, 'uis undeploy grafana' deletes the dashboards made by hand.
+  annotations:
+    helm.sh/resource-policy: keep
 
 service:
   type: ClusterIP
