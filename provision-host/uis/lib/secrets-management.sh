@@ -83,6 +83,14 @@ init_secrets() {
     if [[ -f "$template_dir/default-secrets.env" ]]; then
         cp "$template_dir/default-secrets.env" \
            "$secrets_dir/secrets-config/00-common-values.env.template"
+        local own_password
+        if own_password=$(generate_admin_password); then
+            sed -i.bak "s/^DEFAULT_ADMIN_PASSWORD=.*/DEFAULT_ADMIN_PASSWORD=${own_password}/" \
+                "$secrets_dir/secrets-config/00-common-values.env.template"
+            rm -f "$secrets_dir/secrets-config/00-common-values.env.template.bak"
+        else
+            log_warn "Could not make an admin password: set DEFAULT_ADMIN_PASSWORD yourself"
+        fi
         log_success "Created 00-common-values.env.template with working defaults"
     else
         log_warn "default-secrets.env not found in $template_dir — secrets template not created"
@@ -111,6 +119,50 @@ init_secrets() {
     echo "  3. Apply: uis secrets apply"
 
     return 0
+}
+
+# ============================================================
+# Show a value
+# ============================================================
+
+# Usage: show_secret [KEY]   — without KEY: the admin login
+show_secret() {
+    local key="${1:-}"
+    local config
+    config="$(get_user_secrets_dir)/secrets-config/00-common-values.env.template"
+
+    if [[ ! -f "$config" ]]; then
+        log_error "No secrets file yet. Run: ./uis start"
+        return 1
+    fi
+    if [[ -n "$key" && ! "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+        log_error "'$key' is not the name of a value"
+        return 1
+    fi
+
+    # In a subshell: the file is shell, and refers to its own earlier values.
+    (
+        set +u
+        # shellcheck source=/dev/null
+        source "$config" >/dev/null 2>&1
+        if [[ -n "$key" ]]; then
+            if [[ -z "${!key+set}" ]]; then
+                echo "No value named $key in $config" >&2
+                exit 1
+            fi
+            printf '%s\n' "${!key}"
+            exit 0
+        fi
+        echo "Admin login for the services installed by UIS"
+        echo
+        echo "  Password:  ${DEFAULT_ADMIN_PASSWORD}"
+        echo "  User name: admin        (ArgoCD, Grafana, Epinio and most others)"
+        echo "             akadmin      (Authentik)"
+        echo "             ${DEFAULT_ADMIN_EMAIL}   (where a service asks for an email)"
+        echo
+        echo "A service takes a changed password when you run:"
+        echo "  ./uis secrets generate && ./uis secrets apply && ./uis deploy <service>"
+    )
 }
 
 # ============================================================

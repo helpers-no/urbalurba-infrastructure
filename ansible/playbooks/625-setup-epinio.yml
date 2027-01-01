@@ -413,7 +413,7 @@
           - ""
           - "🔐 Identity: this install uses Epinio's OWN bundled auth (no Dex/OIDC wiring yet —"
           - "  that is PLAN-service-epinio-003-identity, not this playbook)."
-          - "  'admin': your DEFAULT_ADMIN_PASSWORD."
+          - "  'admin': your admin password. See it with: ./uis secrets show"
           - "  'epinio' (namespace 'workspace' only), its own password:"
           - "  kubectl get secret uis-epinio-user -n {{ epinio_namespace }} -o jsonpath='{.data.password}' | base64 -d"
           - ""

@@ -114,6 +114,7 @@ Host Management:
 Secrets Management:
   secrets init            Create .uis.secrets/ structure with templates
   secrets status          Show secrets configuration status
+  secrets show [KEY]      Show your admin login, or one value
   secrets edit            Open secrets config in editor
   secrets generate        Generate Kubernetes secrets from templates
   secrets apply           Apply generated secrets to cluster
@@ -3482,6 +3483,9 @@ cmd_secrets() {
         status)
             show_secrets_status
             ;;
+        show)
+            show_secret "$@"
+            ;;
         edit)
             edit_secrets
             ;;
@@ -3496,7 +3500,7 @@ cmd_secrets() {
             ;;
         *)
             log_error "Unknown secrets subcommand: $subcmd"
-            echo "Usage: uis secrets [init|status|edit|generate|apply|validate]"
+            echo "Usage: uis secrets [init|status|show|edit|generate|apply|validate]"
             exit "$EXIT_GENERAL_ERROR"
             ;;
     esac

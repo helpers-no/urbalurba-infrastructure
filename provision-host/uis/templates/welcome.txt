@@ -10,6 +10,7 @@ Created:
 Quick Start:
   ./uis deploy           Deploy services to local Rancher Desktop
   ./uis host add         Add a new Kubernetes cluster
+  ./uis secrets show     Your admin password, made for this install
   ./uis secrets status   Check your secrets configuration
   ./uis help             Show all commands
 

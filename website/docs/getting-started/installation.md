@@ -60,6 +60,22 @@ On first run this will:
 3. Initialize default secrets and config files
 4. Start the provision host container
 
+## Your admin password
+
+A new install makes a random admin password of its own. One password opens the admin pages of the services you deploy (ArgoCD, Grafana, Authentik, pgAdmin and the others).
+
+```bash
+./uis secrets show
+```
+
+It prints the password and the user names that go with it. To choose your own, edit `DEFAULT_ADMIN_PASSWORD` in `.uis.secrets/secrets-config/00-common-values.env.template` (not with `!`, `$`, `` ` ``, `\` or `"`), then run `./uis secrets generate && ./uis secrets apply` and deploy the services you use again. Some services only take a password when they are first installed, so choose early.
+
+**Installs made before 1.6.319 keep the password they have.** If yours still has one of the public ones (`LocalDev@123` or `TestPassword@123`), change it this way before anybody else can reach the server.
+
+If you remove `.uis.secrets/` but keep the cluster, the next start makes a new password that services already installed do not know. Keep the folder, or remove both.
+
+Database passwords between services are still the development defaults, which are public. Set your own before a server is shared.
+
 ## Verify Installation
 
 ```bash

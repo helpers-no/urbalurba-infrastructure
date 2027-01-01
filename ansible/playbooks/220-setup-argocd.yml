@@ -243,7 +243,7 @@
           - ""
           - "🔐 Login Credentials (Novice-Friendly):"
           - "• Username: {{ argocd_username.stdout if argocd_username.rc == 0 else 'admin' }}"
-          - "• Password: Same as your DEFAULT_ADMIN_PASSWORD (from urbalurba-secrets)"
+          - "• Password: your admin password. See it on your own machine: ./uis secrets show"
           - "• Quick check: kubectl get secret urbalurba-secrets -n {{ argocd_namespace }} -o jsonpath='{.data.ARGOCD_ADMIN_PASSWORD}' | base64 -d"
           - ""
           - "✨ User-Friendly Features:"

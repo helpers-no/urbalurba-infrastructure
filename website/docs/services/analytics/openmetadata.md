@@ -80,7 +80,7 @@ During deployment, the setup playbook automatically changes the admin password t
 
 **Admin email**: The login email is fixed at `admin@open-metadata.org`. OpenMetadata does not support changing the login email via API — the PATCH endpoint only updates the profile display name, not the login credential.
 
-**Password requirements**: OpenMetadata enforces 8-56 characters with uppercase, lowercase, digit, AND a special character. The default `DEFAULT_ADMIN_PASSWORD` (`LocalDev@123`) meets this requirement.
+**Password requirements**: OpenMetadata enforces 8-56 characters with uppercase, lowercase, digit, AND a special character. The password a new install makes meets this requirement.
 
 ### Secrets
 
