@@ -45,6 +45,10 @@ kubectl get pods -n epinio -l app.kubernetes.io/name=epinio-server
 <!-- `./uis verify epinio` is not wired up yet — tracked in
      INVESTIGATE-service-epinio-deploy-path.md, not this doc's job to invent. -->
 
+## Python apps need a `Procfile`
+
+Without one the build succeeds, and the app then stops at once with nothing in the build log saying why. Add a file named `Procfile` with the start command, for example `web: python app.py`.
+
 ## Build safety — `epinio push --git` has no rollback
 
 Epinio has no rollback or revision-history command, and a broken build can take a
