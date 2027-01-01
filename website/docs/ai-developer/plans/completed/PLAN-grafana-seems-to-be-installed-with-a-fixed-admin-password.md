@@ -2,11 +2,12 @@
 schema: urb-plan/1
 kind: plan
 ref: grafana-seems-to-be-installed-with-a-fixed-admin-password
-status: active
+status: completed
 owner: tor-agent
 created: 2027-01-01
 work_items: [3077]
 started: 2027-01-01
+completed: 2027-01-01
 ---
 
 # Grafana seems to be installed with a fixed admin password from the public repository, whatever the operator has chosen
@@ -27,5 +28,9 @@ Grafana was installed with a fixed admin password written in this public reposit
 ## Acceptance Criteria
 
 - [x] Static tests, syntax check and website build pass.
-- [ ] On a cluster: an existing install takes the new password and refuses the old one.
-- [ ] On a cluster: a fresh install deploys and its probes pass.
+- [x] On a cluster: an existing install takes the new password and refuses the old one.
+- [x] On a cluster: a fresh install deploys and its probes pass.
+
+## How it ended
+
+fixed in 1.6.303; upgrade, fresh install and password change passed on a cluster (urb-agents#3085)
