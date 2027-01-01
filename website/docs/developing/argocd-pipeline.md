@@ -83,7 +83,7 @@ Your updated application is accessible at `http://<app-name>.localhost`. The pla
 Two things must be set on GitHub before the **first** deploy. Neither happens by itself, also when the repository is public.
 
 1. **Let the workflow write.** In the repository: *Settings → Actions → General → Workflow permissions → Read and write permissions*. Without it the workflow can't push the updated `deployment.yaml`.
-2. **Make the image public.** GitHub creates a new package as private. After the first workflow run, open the package, *Package settings → Change visibility → Public*. While it is private the cluster can't fetch the image, and `uis argocd register` stops and names the image. Nothing is removed: make the package public and ArgoCD fetches it by itself.
+2. **Make the image public.** GitHub may create a new package as private, so check. After the first workflow run, open the package, *Package settings → Change visibility → Public*. While it is private the cluster can't fetch the image, and `uis argocd register` stops and names the image. Nothing is removed: make the package public and ArgoCD fetches it by itself.
 
 The workflow needs these permissions:
 

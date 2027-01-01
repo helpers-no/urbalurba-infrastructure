@@ -549,6 +549,10 @@
           loop_control: { label: "{{ item.metadata.name }}" }
           when: item.status.containerStatuses | selectattr('restartCount', 'ge', 2) | rejectattr('ready') | list | length > 0
           register: crash_logs
+          # A container that dies at once may have its last log cleared away as it is read.
+          until: crash_logs.stdout is defined and 'unable to retrieve container logs' not in crash_logs.stdout
+          retries: 5
+          delay: 3
           changed_when: false
           failed_when: false
 

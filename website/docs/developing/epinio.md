@@ -14,14 +14,14 @@ Epinio takes a folder of code and gives you a running app with a web address. Yo
 | [**ArgoCD**](./argocd-pipeline.md) | what must stay up, and whose files should be in git |
 
 :::warning A broken build can take the app down
-`epinio push --git` has no way back: if the new build is broken, the running version can go down with it. Push the earlier version again to recover. Pushing a ready-built image (`epinio push --container-image-url`) does not have this problem.
+There is no way back: if a new build is broken, the running version can go down with it. This is seen with `epinio push --git`, and a push from a folder is built in the same way. Only a ready-built image (`epinio push --container-image-url`) is safe. Push the earlier version again to recover.
 :::
 
 ## Get started
 
 1. Install the [Epinio CLI](https://github.com/epinio/epinio/releases).
 2. Ask for the password of the user `epinio`. **Do not use `admin`**: that password also opens other services.
-3. Log in, and accept the certificate if asked:
+3. Log in, and accept the certificate if asked (`--trust-ca` accepts it without asking):
 
    ```bash
    epinio login -u epinio https://epinio.<your domain>
