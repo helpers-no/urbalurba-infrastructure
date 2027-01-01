@@ -7,7 +7,7 @@ T="$ROOT/provision-host/uis/templates/secrets-templates/00-master-secrets.yml.te
 fail=0
 check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
 check "the admin password is set" "grep -qF 'adminPassword: {{ epinio_admin_password | to_json }}' '$P'"
-check "the epinio user's password is set" "grep -qF 'epinioPassword: {{ epinio_admin_password | to_json }}' '$P'"
+check "the epinio user has its own password" "grep -qF 'epinioPassword: {{ epinio_user_secret.resources[0].data.password | b64decode | to_json }}' '$P'"
 check "the deploy refuses without it" "grep -q 'when: epinio_admin_password | length == 0' '$P'"
 check "the secret in namespace epinio carries it" "awk '/^  namespace: epinio\$/{f=1} f&&/^---/{exit} f' '$T' | grep -q EPINIO_ADMIN_PASSWORD"
 exit $fail

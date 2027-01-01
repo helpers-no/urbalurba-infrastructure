@@ -19,7 +19,16 @@ Self-service source-to-URL deploy path (push code, get a URL, no kubeconfig)
 
 ## Logging in
 
-Users `admin` and `epinio`, with your `DEFAULT_ADMIN_PASSWORD`. Until 1.6.306 both had the chart's password `password`. To change an existing install: `./uis secrets generate`, `./uis secrets apply`, `./uis deploy epinio`, then log in again with the CLI. If `DEFAULT_ADMIN_PASSWORD` is still the one from the templates, it is public: set your own before others can reach the server.
+| User | Password | Can do |
+|---|---|---|
+| `admin` | your `DEFAULT_ADMIN_PASSWORD` | everything |
+| `epinio` | its own, made at random on deploy | the namespace `workspace`, and new namespaces of its own |
+
+```bash
+kubectl get secret uis-epinio-user -n epinio -o jsonpath='{.data.password}' | base64 -d
+```
+
+Give a developer `epinio`, never `admin`: the admin password is also that of other services. Two developers sharing `epinio` can change each other's apps. To change an existing install: `./uis secrets generate`, `./uis secrets apply`, `./uis deploy epinio`, then log in again with the CLI.
 
 ## What It Does
 

@@ -167,6 +167,39 @@
             ./uis deploy epinio
       when: epinio_admin_password | length == 0
 
+    # The 'epinio' user is the one a developer may be given, so it must not share the
+    # platform's admin password. Made once, at random, and kept for later deploys.
+    - name: 8d4. Read the 'epinio' user's own password
+      kubernetes.core.k8s_info:
+        kind: Secret
+        name: uis-epinio-user
+        namespace: "{{ epinio_namespace }}"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+      register: epinio_user_secret
+      no_log: true
+
+    - name: 8d5. Make it, if there is none
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ merged_kubeconf_file }}"
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata: { name: uis-epinio-user, namespace: "{{ epinio_namespace }}" }
+          stringData:
+            password: "{{ lookup('ansible.builtin.password', '/dev/null', length=24, chars=['ascii_letters', 'digits']) }}"
+      when: epinio_user_secret.resources | length == 0
+      no_log: true
+
+    - name: 8d6. Read it back
+      kubernetes.core.k8s_info:
+        kind: Secret
+        name: uis-epinio-user
+        namespace: "{{ epinio_namespace }}"
+        kubeconfig: "{{ merged_kubeconf_file }}"
+      register: epinio_user_secret
+      no_log: true
+
     - name: 8e. Find the Garage pod
       kubernetes.core.k8s_info:
         kind: Pod
@@ -293,7 +326,7 @@
             ingressClassName: traefik
           api:
             adminPassword: {{ epinio_admin_password | to_json }}
-            epinioPassword: {{ epinio_admin_password | to_json }}
+            epinioPassword: {{ epinio_user_secret.resources[0].data.password | b64decode | to_json }}
           seaweedfs:
             enabled: false
           s3:
@@ -380,8 +413,9 @@
           - ""
           - "🔐 Identity: this install uses Epinio's OWN bundled auth (no Dex/OIDC wiring yet —"
           - "  that is PLAN-service-epinio-003-identity, not this playbook)."
-          - "  Users 'admin' and 'epinio'. Password: EPINIO_ADMIN_PASSWORD in urbalurba-secrets"
-          - "  (namespace {{ epinio_namespace }}), your DEFAULT_ADMIN_PASSWORD."
+          - "  'admin': your DEFAULT_ADMIN_PASSWORD."
+          - "  'epinio' (namespace 'workspace' only), its own password:"
+          - "  kubectl get secret uis-epinio-user -n {{ epinio_namespace }} -o jsonpath='{.data.password}' | base64 -d"
           - ""
           - "📦 Storage: wired to this platform's own Garage install (PLAN-service-epinio-004-"
           - "  object-storage) — bucket '{{ epinio_garage_bucket }}', its own dedicated key, not"
