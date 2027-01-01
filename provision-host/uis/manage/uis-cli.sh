@@ -2641,13 +2641,15 @@ _argocd_namespace_workloads() {
 cmd_argocd_register() {
     local app_name="${1:-}"
     local repo_url="${2:-}"
+    local app_folder="${3:-}"
 
     if [[ -z "$app_name" || -z "$repo_url" ]]; then
-        log_error "Usage: uis argocd register <name> <repo-url>"
+        log_error "Usage: uis argocd register <name> <repo-url> [folder]"
         echo "" >&2
         echo "Arguments:" >&2
         echo "  <name>      Application name (used as namespace, must be unique)" >&2
         echo "  <repo-url>  Full GitHub repository URL (https://...)" >&2
+        echo "  [folder]    Folder to deploy, for a repository with several apps (default: uis/)" >&2
         echo "" >&2
         echo "Examples:" >&2
         echo "  uis argocd register hello-world https://github.com/terchris/urb-dev-typescript-hello-world" >&2
@@ -2725,6 +2727,7 @@ cmd_argocd_register() {
     ansible-playbook "$ANSIBLE_DIR/argocd-register-app.yml" \
         -e "app_name=$app_name" \
         -e "repo_url=$repo_url" \
+        -e "app_folder=$app_folder" \
         -e "github_pat=$github_pat"
 }
 

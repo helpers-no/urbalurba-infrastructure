@@ -21,7 +21,7 @@ Since 1.6.305, `register` gives each application its own ArgoCD project. From it
 ## Register an application
 
 ```bash
-uis argocd register <name> <repo-url>
+uis argocd register <name> <repo-url> [folder]
 ```
 
 **Arguments:**
@@ -79,6 +79,16 @@ Removes the ArgoCD Application, the GitHub credentials secret, and the entire na
 ```bash
 uis argocd remove hello-world
 ```
+
+## Several applications in one repository
+
+Since 1.6.312 you can say which folder to deploy. Each app gets its own name, namespace and project:
+
+```bash
+uis argocd register quotes-backend https://github.com/owner/repo uis/quotes-backend
+```
+
+Each folder holds what `uis/` would: a `kustomization.yaml` and the app's files.
 
 ## List registered applications
 
