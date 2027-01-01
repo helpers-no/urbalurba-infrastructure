@@ -314,6 +314,17 @@ _warn_if_container_predates_image() {
 }
 
 # Start container if not running
+# One container serves the folder it was started from. Run from another folder,
+# every command reads that folder's settings and passwords, and used to say nothing.
+_warn_if_container_is_from_another_folder() {
+    local from
+    from=$(docker inspect -f '{{ index .Config.Labels "uis.folder" }}' "$CONTAINER_NAME" 2>/dev/null) || return 0
+    [ -n "$from" ] && [ "$from" != "<no value>" ] && [ "$from" != "$SCRIPT_DIR" ] || return 0
+    log_warn "The UIS container belongs to another folder: $from" >&2
+    log_warn "  Its settings and passwords are used, not the ones in $SCRIPT_DIR." >&2
+    log_warn "  To use this folder instead: ./uis restart" >&2
+}
+
 start_container() {
     if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
         # ⚠️ BEFORE the early return. An override that cannot be honoured must
@@ -323,6 +334,7 @@ start_container() {
         # a stale container is a real state an operator may have chosen, and
         # `./uis start` is not the command that should refuse it.
         _warn_if_container_predates_image
+        _warn_if_container_is_from_another_folder
         return 0
     fi
 
@@ -369,6 +381,7 @@ start_container() {
     docker run -d --name "$CONTAINER_NAME" \
         --network host \
         --privileged \
+        --label "uis.folder=$SCRIPT_DIR" \
         "${VOLUME_ARGS[@]}" \
         "$IMAGE"
 

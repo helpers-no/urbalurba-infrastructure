@@ -403,7 +403,8 @@ validate_secrets() {
     fi
 
     # Check for weak default passwords if using custom config
-    local weak_pattern="^LocalDev"
+    # Every password written in this repository, not only the LocalDev ones.
+    local weak_pattern="^LocalDev|^TestPassword@123$|^SecretPassword1$"
     for var in DEFAULT_ADMIN_PASSWORD DEFAULT_DATABASE_PASSWORD DEFAULT_REDIS_PASSWORD DEFAULT_AUTHENTIK_SECRET_KEY DEFAULT_AUTHENTIK_BOOTSTRAP_PASSWORD DEFAULT_OPENWEBUI_SECRET_KEY; do
         local value
         eval "value=\${$var:-}"
