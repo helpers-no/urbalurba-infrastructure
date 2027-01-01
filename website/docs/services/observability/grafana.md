@@ -17,6 +17,14 @@ Visualization and dashboards for metrics, logs, and traces.
 | **Helm chart** | `grafana/grafana` (unpinned) |
 | **Default namespace** | `monitoring` |
 
+## Admin login
+
+Log in as `admin` with your `DEFAULT_ADMIN_PASSWORD`. Before 1.6.303, Grafana was installed with a fixed password that is public in this repository, whatever you had chosen.
+
+**On a server installed before 1.6.303, deploy Grafana again:** `./uis deploy grafana`. This replaces the stored password, including one you changed in the Grafana web page. If you never set `DEFAULT_ADMIN_PASSWORD`, it is the public default: set your own first, then run `./uis secrets generate && ./uis secrets apply`.
+
+To change it later, do the same three commands.
+
 ## What It Does
 
 Grafana is the visualization frontend for UIS observability. It connects to Prometheus (metrics), Loki (logs), and Tempo (traces) and provides a unified interface for exploring telemetry data.
