@@ -8,6 +8,12 @@ sidebar_position: 4
 
 The `uis` CLI manages ArgoCD applications on the cluster. You register a GitHub repository, and the platform creates a namespace, deploys your manifests, and sets up routing automatically.
 
+## What an application may touch
+
+Since 1.6.305, `register` gives each application its own ArgoCD project. From its repository it can create objects in **its own namespace only**, nothing cluster-wide, and no pod that reaches the node (`hostPath`, privileged, host network). A manifest that tries is refused, and ArgoCD shows why.
+
+**Applications registered before 1.6.305 are not limited.** They stay in ArgoCD's `default` project until they are registered again. This also does not limit which web addresses an application's own routes claim, or what it can reach over the network.
+
 ## Register an application
 
 ```bash
