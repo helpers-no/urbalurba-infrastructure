@@ -243,6 +243,42 @@ _pg_ensure_role() {
     return 1
 }
 
+# Why this app must not take this role or database; prints nothing if it may.
+#
+# configure sets the password of the role named after the app. Without this,
+# '--app postgres' reset the superuser's password, and '--app authentik' the
+# password of a platform service.
+_pg_refusal() {
+    local username="$1" database="$2" admin_pass="$3" rotate="$4"
+    local superuser owner others
+
+    if [[ "$username" == "postgres" || "$username" == pg_* ]]; then
+        echo "'$username' is a role of PostgreSQL itself. Choose another app name."
+        return 0
+    fi
+    case "$database" in
+        postgres|template0|template1)
+            echo "'$database' is a database of PostgreSQL itself. Choose another name."
+            return 0 ;;
+    esac
+
+    # An unanswered question is a refusal: it must not read as "nothing there".
+    if ! superuser=$(_pg_exec "SELECT rolsuper FROM pg_roles WHERE rolname = '$username'" "$admin_pass") \
+        || ! owner=$(_pg_exec "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = '$database'" "$admin_pass") \
+        || ! others=$(_pg_exec "SELECT string_agg(d.datname, ', ') FROM pg_database d JOIN pg_roles r ON r.oid = d.datdba WHERE r.rolname = '$username' AND d.datname <> '$database'" "$admin_pass"); then
+        echo "Could not ask PostgreSQL who owns what. Is it running? Check: uis status"
+        return 0
+    fi
+
+    if [[ "$superuser" == "t" ]]; then
+        echo "The role '$username' is a superuser. Choose another app name."
+    elif [[ -n "$owner" && "$owner" != "$username" ]]; then
+        echo "The database '$database' belongs to '$owner', not to '$username'. Choose another database name, or, if it really is this app's: ALTER DATABASE \"$database\" OWNER TO \"$username\""
+    elif [[ -z "$owner" && -n "$others" && "$rotate" != "true" ]]; then
+        echo "The role '$username' already owns: $others. Setting up '$database' would change its password. Choose another app name, or add --rotate if you mean it."
+    fi
+}
+
 # Ensure a Kubernetes namespace exists (idempotent)
 _pg_ensure_namespace() {
     local ns="$1"
@@ -446,6 +482,16 @@ configure_service() {
             _configure_error "create_resources" "$service_id" "Could not read PGPASSWORD from urbalurba-secrets. Run: uis secrets apply"
         fi
         log_error "Could not read PGPASSWORD from urbalurba-secrets"
+        return 1
+    fi
+
+    local refusal
+    refusal=$(_pg_refusal "$username" "$database_name" "$admin_pass" "$rotate")
+    if [[ -n "$refusal" ]]; then
+        if [[ "$json_output" == true ]]; then
+            _configure_error "create_resources" "$service_id" "$(_pg_escape_json "$refusal")"
+        fi
+        log_error "$refusal"
         return 1
     fi
 

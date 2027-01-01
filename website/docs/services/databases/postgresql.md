@@ -64,6 +64,10 @@ All eight are **created in every database**, so an application can use them with
 
 All extensions are enabled automatically at first deploy via the `initdb` SQL script in the Helm values.
 
+## Names `uis configure postgresql` refuses
+
+Since 1.6.306 it stops before changing anything when the app name or `--database` would take something that belongs to someone else: PostgreSQL's own roles and databases (`postgres`, `pg_*`, `template0`, `template1`), a superuser, a database owned by another role, or a role that already owns a different database (`--rotate` allows that last one). Until 1.6.305, `--app postgres` reset the superuser's password.
+
 ## Deploy
 
 ```bash
