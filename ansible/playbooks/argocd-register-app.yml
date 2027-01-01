@@ -55,6 +55,11 @@
         msg: "The variable 'app_name' is mandatory. Use -e app_name=my-app to specify it."
       when: app_name is not defined
 
+    - name: "1b. Refuse the name of ArgoCD's built-in project"
+      ansible.builtin.fail:
+        msg: "'default' is ArgoCD's own project. Choose another app name."
+      when: app_name == 'default'
+
     - name: "2. Check if repo_url is provided"
       ansible.builtin.fail:
         msg: "The variable 'repo_url' is mandatory. Use -e repo_url=https://github.com/owner/repo to specify it."
@@ -290,13 +295,40 @@
 
     - name: "Deploy and verify application"
       block:
+        # 'baseline' refuses pods that could reach the node (hostPath, privileged,
+        # host network), which would undo the project limit below.
         - name: "10. Create namespace for the application"
           kubernetes.core.k8s:
-            name: "{{ app_name }}"
-            api_version: v1
-            kind: Namespace
             state: present
             kubeconfig: "{{ merged_kubeconf_file }}"
+            definition:
+              apiVersion: v1
+              kind: Namespace
+              metadata:
+                name: "{{ app_name }}"
+                labels:
+                  pod-security.kubernetes.io/enforce: baseline
+                  pod-security.kubernetes.io/warn: baseline
+
+        # The application's own ArgoCD project: one repository, one namespace,
+        # nothing cluster-wide. The built-in 'default' project restricts nothing.
+        - name: "10b. Create the application's ArgoCD project"
+          kubernetes.core.k8s:
+            state: present
+            kubeconfig: "{{ merged_kubeconf_file }}"
+            definition:
+              apiVersion: argoproj.io/v1alpha1
+              kind: AppProject
+              metadata:
+                name: "{{ app_name }}"
+                namespace: "{{ argocd_namespace }}"
+              spec:
+                sourceRepos:
+                  - "{{ repo_url_clean }}.git"
+                destinations:
+                  - server: https://kubernetes.default.svc
+                    namespace: "{{ app_name }}"
+                clusterResourceWhitelist: []
 
         # 🔴 Without the `argocd.argoproj.io/secret-type: repository` label,
         # ArgoCD's repo-server never recognizes this as a repository
@@ -349,7 +381,7 @@
                 name: "{{ app_name }}"
                 namespace: "{{ argocd_namespace }}"
               spec:
-                project: default
+                project: "{{ app_name }}"
                 source:
                   repoURL: "{{ repo_url_clean }}.git"
                   targetRevision: HEAD
@@ -732,6 +764,17 @@
             wait: true
             wait_timeout: 120
           failed_when: false
+
+        - name: "CLEANUP 2b. Remove the application's ArgoCD project"
+          kubernetes.core.k8s:
+            name: "{{ app_name }}"
+            namespace: "{{ argocd_namespace }}"
+            api_version: argoproj.io/v1alpha1
+            kind: AppProject
+            state: absent
+            kubeconfig: "{{ merged_kubeconf_file }}"
+          failed_when: false
+          when: app_name != 'default'
 
         - name: "CLEANUP 3. Remove GitHub credentials secret"
           kubernetes.core.k8s:

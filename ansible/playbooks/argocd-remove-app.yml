@@ -222,6 +222,16 @@
           - "Resource finalizers processed: {{ app_remove_result.result.metadata.finalizers | default([]) }}"
       when: argocd_app.resources | length > 0 and argocd_app_check.resources | length == 0
 
+    - name: 8b. Remove the application's ArgoCD project
+      kubernetes.core.k8s:
+        name: "{{ app_name }}"
+        namespace: "{{ argocd_namespace }}"
+        api_version: argoproj.io/v1alpha1
+        kind: AppProject
+        state: absent
+        kubeconfig: "{{ merged_kubeconf_file }}"
+      when: app_name != 'default'
+
     - name: 9. Remove GitHub credentials secret
       kubernetes.core.k8s:
         name: "{{ github_secret_name }}"
