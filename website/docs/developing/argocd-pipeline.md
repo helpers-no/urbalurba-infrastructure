@@ -8,6 +8,8 @@ sidebar_position: 3
 
 Every dev template includes a GitHub Actions workflow that automatically builds, packages, and deploys your application when you push to the main branch. ArgoCD watches your repository and syncs changes to the Kubernetes cluster.
 
+For trying something out without git or Kubernetes files, see [Push code with Epinio](./epinio.md).
+
 ## How it works
 
 ```mermaid
