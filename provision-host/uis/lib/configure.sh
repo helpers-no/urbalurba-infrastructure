@@ -122,6 +122,7 @@ run_configure() {
     local json_output=false
     local namespace=""
     local secret_name_prefix=""
+    local env_prefix=""
     local schemas=""
     local url_prefix=""
     local rotate=false
@@ -151,6 +152,10 @@ run_configure() {
                 ;;
             --secret-name-prefix)
                 secret_name_prefix="$2"
+                shift 2
+                ;;
+            --env-prefix)
+                env_prefix="$2"
                 shift 2
                 ;;
             --schemas)
@@ -315,5 +320,5 @@ run_configure() {
     # (schemas, url_prefix, rotate, purge); single-instance handlers ignore the trailing args
     # via positional parameter rules.
     source "$handler"
-    configure_service "$service_id" "$app_name" "$database_name" "$init_file" "$json_output" "$namespace" "$secret_name_prefix" "$schemas" "$url_prefix" "$rotate" "$purge"
+    configure_service "$service_id" "$app_name" "$database_name" "$init_file" "$json_output" "$namespace" "$secret_name_prefix" "$schemas" "$url_prefix" "$rotate" "$purge" "$env_prefix"
 }
