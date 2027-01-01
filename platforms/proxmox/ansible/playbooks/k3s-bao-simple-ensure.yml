@@ -202,7 +202,7 @@
       delay: 5
       until: >
         css_status.resources | length > 0 and
-        css_status.resources[0].status.conditions | selectattr('type', 'equalto', 'Ready') | map(attribute='status') | list == ['True']
+        (css_status.resources[0].status | default({})).conditions | default([]) | selectattr('type', 'equalto', 'Ready') | map(attribute='status') | list == ['True']
       loop: "{{ cluster_wiring }}"
       loop_control: { label: "{{ item.context }}" }
 
