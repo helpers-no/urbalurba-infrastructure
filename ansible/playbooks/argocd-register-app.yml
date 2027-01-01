@@ -55,6 +55,14 @@
         msg: "The variable 'app_name' is mandatory. Use -e app_name=my-app to specify it."
       when: app_name is not defined
 
+    - name: "1c. Refuse a folder that is not a plain path inside the repository"
+      ansible.builtin.fail:
+        msg: "'{{ app_folder }}' is not a folder inside the repository. Give it like uis/my-app."
+      when: >-
+        app_folder | default('') | length > 0 and
+        (app_folder is not match('^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$')
+         or '..' in app_folder.split('/'))
+
     - name: "1b. Refuse the name of ArgoCD's built-in project"
       ansible.builtin.fail:
         msg: "'default' is ArgoCD's own project. Choose another app name."
@@ -250,7 +258,7 @@
 
     - name: "8d. Determine the application path — uis/ preferred, manifests/ fallback"
       ansible.builtin.set_fact:
-        app_path: "{{ 'uis' if (uis_check_status | int == 200) else 'manifests' }}"
+        app_path: "{{ app_folder | default('uis' if (uis_check_status | int == 200) else 'manifests', true) }}"
 
     - name: "8e. Fail if neither uis/ nor manifests/ directory found"
       ansible.builtin.fail:
@@ -271,7 +279,26 @@
               manifests/
                 deployment.yaml
                 service.yaml
-      when: uis_check_status | int != 200 and (manifests_check_status | default(0) | int) != 200
+      when: >-
+        app_folder | default('') | length == 0 and
+        uis_check_status | int != 200 and (manifests_check_status | default(0) | int) != 200
+
+    # A folder given by hand: for a repository with several apps in it.
+    - name: "8e2. Verify the given folder exists"
+      ansible.builtin.uri:
+        url: "https://api.github.com/repos/{{ github_owner }}/{{ repo_name }}/contents/{{ app_folder }}"
+        headers: >-
+          {{ {'Accept': 'application/vnd.github.v3+json'}
+             | combine({'Authorization': 'token ' ~ github_pat} if (has_github_token | bool) else {}) }}
+        status_code: [200]
+      register: folder_check
+      failed_when: false
+      when: app_folder | default('') | length > 0
+
+    - name: "8e3. Fail if the given folder is not there"
+      ansible.builtin.fail:
+        msg: "No folder '{{ app_folder }}' in {{ github_owner }}/{{ repo_name }} (HTTP {{ folder_check.status | default(0) }})."
+      when: app_folder | default('') | length > 0 and (folder_check.status | default(0) | int) != 200
 
     - name: "8f. Display path check passed"
       ansible.builtin.debug:
