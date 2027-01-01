@@ -316,6 +316,15 @@ _append_missing_default_values() {
     log_info "Added ${#new_lines[@]} new default value(s) to 00-common-values.env.template: ${new_lines[*]%%=*}"
 }
 
+# A password of this install's own, for every admin login. The endings make it
+# pass the services that ask for a capital, a small letter, a digit and a symbol.
+generate_admin_password() {
+    local random
+    random=$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 16)
+    [[ ${#random} -eq 16 ]] || return 1
+    printf '%s-Aa1' "$random"
+}
+
 # Copy secrets templates to .uis.secrets/secrets-config/ on first run
 # Also syncs the master template on every run (structural, not user-edited)
 # Workflow: edit secrets-config/, then generate kubernetes secrets
@@ -384,12 +393,20 @@ copy_secrets_templates() {
         # Read defaults from the single source of truth
         # shellcheck source=/dev/null
         source "$defaults_file"
+        # Never the public one from the defaults file for a new install.
+        if ! DEFAULT_ADMIN_PASSWORD=$(generate_admin_password); then
+            log_error "Could not make an admin password (is openssl there?). Nothing was set up."
+            rm -f "$common_values"
+            return 1
+        fi
         # Apply defaults to template (uses variables from default-secrets.env)
         sed -i.bak \
             -e "s/DEFAULT_ADMIN_EMAIL=.*/DEFAULT_ADMIN_EMAIL=${DEFAULT_ADMIN_EMAIL}/" \
             -e "s/DEFAULT_ADMIN_PASSWORD=.*/DEFAULT_ADMIN_PASSWORD=${DEFAULT_ADMIN_PASSWORD}/" \
             -e "s/DEFAULT_DATABASE_PASSWORD=.*/DEFAULT_DATABASE_PASSWORD=${DEFAULT_DATABASE_PASSWORD}/" \
-            -e "s/ADMIN_PASSWORD=.*/ADMIN_PASSWORD=${DEFAULT_ADMIN_PASSWORD}/" \
+            -e "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=\${DEFAULT_ADMIN_PASSWORD}/" \
+            -e "s/^NEXTCLOUD_ADMIN_PASSWORD=.*/NEXTCLOUD_ADMIN_PASSWORD=\${DEFAULT_ADMIN_PASSWORD}/" \
+            -e "s/^NEKO_ADMIN_PASSWORD=.*/NEKO_ADMIN_PASSWORD=\${DEFAULT_ADMIN_PASSWORD}/" \
             -e "s/DEFAULT_REDIS_PASSWORD=.*/DEFAULT_REDIS_PASSWORD=${DEFAULT_REDIS_PASSWORD}/" \
             -e "s/DEFAULT_AUTHENTIK_SECRET_KEY=.*/DEFAULT_AUTHENTIK_SECRET_KEY=${DEFAULT_AUTHENTIK_SECRET_KEY}/" \
             -e "s/DEFAULT_AUTHENTIK_BOOTSTRAP_PASSWORD=.*/DEFAULT_AUTHENTIK_BOOTSTRAP_PASSWORD=${DEFAULT_AUTHENTIK_BOOTSTRAP_PASSWORD}/" \
@@ -401,6 +418,7 @@ copy_secrets_templates() {
             "$common_values"
         rm -f "$common_values.bak"
         log_success "Set development defaults in 00-common-values.env.template"
+        log_success "Made an admin password for this install. See it with: ./uis secrets show"
     fi
 
     log_success "Secrets templates copied to: $secrets_config/"

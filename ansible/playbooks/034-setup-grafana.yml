@@ -436,7 +436,7 @@
           - "Service endpoints:"
           - "  📊 Grafana UI: grafana.monitoring.svc.cluster.local:80"
           - "  🔗 Health check: grafana.monitoring.svc.cluster.local:80/api/health"
-          - "  👤 Login: admin / DEFAULT_ADMIN_PASSWORD (from urbalurba-secrets)"
+          - "  👤 Login: admin. See the password with: ./uis secrets show"
           - ""
           - "Datasource connectivity tests:"
           - "  🏥 Health endpoint: {{ 'PASS ✅' if grafana_health_test.stdout.find('HTTP_CODE:200') != -1 else 'FAIL ❌' }}"

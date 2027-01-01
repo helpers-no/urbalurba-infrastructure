@@ -313,7 +313,7 @@ Do not manually edit generated kubeconfig artifacts unless you are debugging a s
 
 ## Development Defaults
 
-On first run, UIS sets development-friendly defaults so services can run immediately for local development.
+On first run, UIS sets development-friendly defaults so services can run immediately for local development. The exception is the admin password, which is random for each new install since 1.6.319: `./uis secrets show`.
 
 To avoid drift, this document does not duplicate the literal default values.
 

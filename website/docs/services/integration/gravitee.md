@@ -108,7 +108,7 @@ kubectl get ingressroute -n gravitee
 # Smoke checks (run from host)
 curl -fsS http://gravitee.localhost/                            # Console SPA  -> 200
 curl -fsS http://gravitee.localhost/_portal/                    # Portal SPA   -> 200
-curl -fsS -u admin:LocalDev@123 \
+curl -fsS -u "admin:$(./uis secrets show DEFAULT_ADMIN_PASSWORD)" \
     http://gravitee.localhost/management/organizations/DEFAULT  # Mgmt API     -> 200
 curl -sS -o /dev/null -w "%{http_code}\n" http://gravitee-gw.localhost/
                                                                 # Gateway      -> 404 by design

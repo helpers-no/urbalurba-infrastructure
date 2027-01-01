@@ -1076,7 +1076,7 @@
           - "🌐 Access Information:"
           - "• Admin Interface: http://authentik.localhost/if/admin/"
           - "• Default Login: admin@urbalurba.local"
-          - "• Password: your DEFAULT_AUTHENTIK_BOOTSTRAP_PASSWORD"
+          - "• Password: your admin password. See it with: ./uis secrets show"
           - ""
           - "🧪 Test Auth10 Multi-Domain Authentication:"
           - "🌐 Localhost: http://whoami.localhost (development)"
