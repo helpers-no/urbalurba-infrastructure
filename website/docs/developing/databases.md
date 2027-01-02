@@ -32,6 +32,8 @@ env:
         key: DB_URL          # also _HOST _PORT _DATABASE _USERNAME _PASSWORD _JDBC_URL
 ```
 
+The secret also holds the same address as `DATABASE_URL`.
+
 Or take all of them at once, with their names as they are:
 
 ```yaml
@@ -62,7 +64,7 @@ Nothing written at all: the UIS container is not running, or was started before 
 ## What is kept
 
 - One database per app, named from the app.
-- A database made this way is tied to the repository. Remove the app and register **the same repository** again, and the data is back. Another repository under the same name is refused.
+- A database made this way is tied to the repository. Remove the app and register **the same repository** again, and the data is back, with a new password; the app reads it from the secret, so nothing to change. Another repository under the same name is refused.
 - **Removing the file or the app never deletes the database.**
 - **Nobody backs it up.** Nothing takes copies for you.
 - The PostgreSQL server is shared. One app can fill its disk or use its connections, and its login can connect to other databases on it.
