@@ -15,6 +15,7 @@ Plans currently being implemented. Maximum 1-2 at a time.
 
 | Plan | Goal | Updated |
 |------|------|---------|
+| [A developer sees their own app, and only that (NAIS list item 3)](PLAN-a-developer-sees-their-own-app-and-only-that-nais-list-item.md) | — | 2027-01-02 |
 | [Where OpenBao is deployed, any namespace seems able to fetch the platform's own secrets](PLAN-where-openbao-is-deployed-any-namespace-seems-able-to-fetch.md) | — | 2027-01-01 |
 | [Terje has chosen: UIS takes on 1 to 4 of the NAIS list, and you may begin with keeping each app to its own area](PLAN-terje-has-chosen-uis-takes-on-1-to-4-of-the-nais-list-and.md) | — | 2027-01-01 |
 | [From the owner: how does a NAIS developer serve themselves, and deploy NAIS's own examples on UIS automatically](PLAN-from-the-owner-how-does-a-nais-developer-serve-themselves.md) | — | 2027-01-01 |
