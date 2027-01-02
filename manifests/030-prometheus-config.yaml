@@ -132,6 +132,12 @@ alertmanager:
           receiver: telegram
           repeat_interval: 1h
 
+    # One fault, one message: a crashing pod is also not ready and unavailable.
+    inhibit_rules:
+      - source_matchers: ['alertname =~ "PodCrashLooping|PodOOMKilled"']
+        target_matchers: ['alertname =~ "PodNotReady|DeploymentReplicasUnavailable"']
+        equal: [namespace]
+
     receivers:
       - name: telegram
         telegram_configs:
@@ -273,6 +279,18 @@ serverFiles:
             annotations:
               summary: "{{ $labels.namespace }}/{{ $labels.pod }} is restarting repeatedly"
               description: "More than 3 restarts in 30m. kubectl logs --previous."
+
+          # PodCrashLooping needs more than three restarts in half an hour, so an
+          # app that runs out of memory every quarter was never reported.
+          - alert: PodOOMKilled
+            expr: |
+              increase(kube_pod_container_status_restarts_total[10m]) > 0
+                and on(namespace, pod, container)
+              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+            labels: { severity: warning }
+            annotations:
+              summary: "{{ $labels.namespace }}/{{ $labels.pod }} was stopped: out of memory"
+              description: "Give it more memory, or find what uses it."
 
           # 15m, not 5m: long enough that an ordinary rollout does not page.
           #

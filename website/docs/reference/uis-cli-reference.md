@@ -1171,6 +1171,7 @@ anyway; only the *route* is missing from `provides:`.
 | Command | Description |
 |---------|-------------|
 | `./uis secrets init` | Create `.uis.secrets/` directory with templates |
+| `./uis alerts owner set <app> --telegram <id>` | Tell an app's owner when it is in trouble ([page](../developing/alerts.md)) |
 | `./uis secrets status` | Show which secrets are configured vs missing |
 | `./uis secrets show [KEY]` | Your admin login, or one value |
 | `./uis secrets edit` | Open secrets config in editor |

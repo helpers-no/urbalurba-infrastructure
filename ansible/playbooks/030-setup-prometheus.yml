@@ -252,11 +252,20 @@
           declared external target(s).
           {{ (_ext_targets | default([])) | map(attribute='name') | list | join(', ') }}
 
+    # Apps with an owner of their own (uis alerts owner set).
+    - name: "4.12 Route each app's trouble to its owner"
+      ansible.builtin.shell: >
+        python3 /mnt/urbalurbadisk/provision-host/uis/lib/alert-owners.py
+        {{ prometheus_config_file }} {{ uis_extend_dir }}/alert-owners.conf
+        > /tmp/prometheus-owners-generated.yaml
+      changed_when: false
+
     - name: 5. Install/upgrade Prometheus via Helm
       ansible.builtin.command: >
         helm upgrade --install prometheus prometheus-community/prometheus
         -f {{ prometheus_config_file }}
         -f /tmp/prometheus-scrape-generated.yaml
+        -f /tmp/prometheus-owners-generated.yaml
         --namespace {{ namespace }}
         --create-namespace
         --timeout 600s
