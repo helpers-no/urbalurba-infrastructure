@@ -27,7 +27,7 @@ Needs Prometheus with a Telegram bot configured.
 
 | Message | Meaning | Comes after |
 |---|---|---|
-| was stopped: out of memory | The app used more memory than its limit. "Recovered" comes after two hours without it | a few minutes, also the first time |
+| was killed, most often for lack of memory | The app used more memory than its limit, or was stopped by force (exit code 137). "Recovered" comes after two hours without it | a few minutes, also the first time |
 | is restarting repeatedly | It starts, fails and starts again | about 10 minutes |
 | has been not-ready for 15m | It runs but never answers its health check, or cannot start | 15 to 20 minutes |
 | has unavailable replicas | Fewer copies run than asked for | 15 to 20 minutes |

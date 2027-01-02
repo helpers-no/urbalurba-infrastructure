@@ -294,11 +294,15 @@ serverFiles:
             keep_firing_for: 2h
             expr: |
               increase(kube_pod_container_status_restarts_total[10m]) > 0
-                and on(namespace, pod, container)
-              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+                and on(namespace, pod, container) (
+                  kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+                  or on(namespace, pod, container)
+                  kube_pod_container_status_last_terminated_exitcode == 137
+                )
             labels: { severity: warning }
             annotations:
-              summary: "{{ $labels.namespace }}/{{ $labels.pod }} was stopped: out of memory"
+              # Docker (Rancher Desktop) reports a memory kill only as 'Error', 137.
+              summary: "{{ $labels.namespace }}/{{ $labels.pod }} was killed, most often for lack of memory"
               description: "Give it more memory, or find what uses it."
 
           # 15m, not 5m: long enough that an ordinary rollout does not page.
