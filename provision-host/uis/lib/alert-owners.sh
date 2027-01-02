@@ -48,8 +48,8 @@ _alerts_send_test() {
         sleep 0.2
     done
     if [[ -n "$port" ]]; then
-        jq -cn --arg ns "$ns" --arg end "$(date -u -d '+5 minutes' +%Y-%m-%dT%H:%M:%SZ)" '[{
-            labels: {alertname: "PodNotReady", namespace: $ns, severity: "warning", test: "true"},
+        jq -cn --arg id "$(date +%s%N)" --arg ns "$ns" --arg end "$(date -u -d '+5 minutes' +%Y-%m-%dT%H:%M:%SZ)" '[{
+            labels: {alertname: "AlertTest", namespace: $ns, severity: "warning", test: "true", testid: $id},
             annotations: {summary: "TEST message, nothing is wrong"}, endsAt: $end}]' \
             | curl -sf -H 'Content-Type: application/json' --data-binary @- \
                 "http://127.0.0.1:$port/api/v2/alerts" >/dev/null && rc=0
