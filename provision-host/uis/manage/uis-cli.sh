@@ -21,6 +21,7 @@ source "$LIB_DIR/stacks.sh"
 source "$LIB_DIR/service-scanner.sh"
 source "$LIB_DIR/first-run.sh"
 source "$LIB_DIR/argocd-access.sh"
+source "$LIB_DIR/alert-owners.sh"
 source "$LIB_DIR/external-services.sh"
 source "$LIB_DIR/service-deployment.sh"
 source "$LIB_DIR/service-auto-enable.sh" 2>/dev/null || true
@@ -191,6 +192,9 @@ Nextcloud:
 
 Uptime Kuma:
   uptime-kuma verify             Run E2E health checks on Uptime Kuma
+  alerts owner set <app> --telegram <id>  Tell an app's owner when it is in trouble
+  alerts owner list|remove       Who is told; take an owner away
+  alerts test <app>              Send the owner a test message
   monitors render                Render availability monitors for the deployed services
   monitors apply                 Reconcile those monitors into Uptime Kuma
   monitors check                 Report drift without changing anything
@@ -2786,7 +2790,11 @@ cmd_argocd_remove() {
     print_section "Removing $app_name from ArgoCD"
     ansible-playbook "$ANSIBLE_DIR/argocd-remove-app.yml" \
         -e "app_name=$app_name" \
-        -e "force=$force"
+        -e "force=$force" || return $?
+    # A new app of the same name must not report to the old one's owner.
+    if alerts_forget "$app_name"; then
+        echo "Its alert owner is removed too. './uis deploy prometheus' applies that."
+    fi
 }
 
 cmd_argocd_list() {
@@ -3585,6 +3593,9 @@ main() {
             ;;
         secrets)
             cmd_secrets "$@"
+            ;;
+        alerts)
+            cmd_alerts "$@" || exit "$EXIT_GENERAL_ERROR"
             ;;
         monitors)
             cmd_monitors "$@"
