@@ -16,7 +16,7 @@ Needs Prometheus with a Telegram bot configured.
 
 ```bash
 ./uis alerts owner set my-app --telegram 123456789   # my-app is its namespace
-./uis alerts test my-app                             # the owner should get a TEST message
+./uis alerts test my-app                             # a TEST message; "Recovered" follows some minutes later
 ./uis alerts owner list
 ./uis alerts owner remove my-app
 ```
@@ -27,7 +27,8 @@ Needs Prometheus with a Telegram bot configured.
 
 | Message | Meaning | Comes after |
 |---|---|---|
-| was killed, most often for lack of memory | The app used more memory than its limit, or was stopped by force (exit code 137). "Recovered" comes after two hours without it | a few minutes, also the first time |
+| was stopped: out of memory | The app used more memory than its limit. "Recovered" comes after two hours without it | a few minutes, also the first time |
+| was stopped by force | Too much memory, or it failed its health check and did not stop when asked | a few minutes |
 | is restarting repeatedly | It starts, fails and starts again | about 10 minutes |
 | has been not-ready for 15m | It runs but never answers its health check, or cannot start | 15 to 20 minutes |
 | has unavailable replicas | Fewer copies run than asked for | 15 to 20 minutes |

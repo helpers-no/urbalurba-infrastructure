@@ -56,7 +56,7 @@ kubectl get configmap database -n my-app -o yaml    # uis.sovereignsky.no/databa
 |---|---|
 | only an app added with 'uis argocd register' | Register the app |
 | is PostgreSQL deployed? | Whoever runs the platform: `./uis deploy postgresql` |
-| there from before and not made for this repository | Whoever runs the platform decides: `./uis configure postgresql --app my-app --namespace my-app --secret-name-prefix my-app --env-prefix DB` |
+| there from before and not made for this repository | Whoever runs the platform decides, **only if this is the same app**, since it gets the old data: `./uis configure postgresql --app my-app --namespace my-app --secret-name-prefix my-app --env-prefix DB` |
 | a name is reserved or owned by another | Choose another app name |
 
 Nothing written at all: the UIS container is not running, or was started before 1.6.328. Whoever runs the platform: `./uis pull` or `./uis start`.

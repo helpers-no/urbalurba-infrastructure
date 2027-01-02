@@ -528,10 +528,14 @@
             msg: |
               The app asks for a database, and it was not made.
 
-              {{ database_ask.resources[0].metadata.annotations['uis.sovereignsky.no/database-status'] }}
+              {{ database_ask.resources[0].metadata.annotations['uis.sovereignsky.no/database-status'][:300] }}
 
-              If it should be this app's database, run this and register again:
-                uis configure postgresql --app {{ app_name }} --namespace {{ app_name }} --secret-name-prefix {{ app_name }} --env-prefix {{ (database_ask.resources[0].data | default({})).envPrefix | default('DB') }}
+              ONLY if this is the same app as before (the command hands it the old data),
+              run this and register again:
+                uis configure postgresql --app {{ app_name }} --namespace {{ app_name }} --secret-name-prefix {{ app_name }} --env-prefix {{ asked if asked is match('^[A-Z][A-Z0-9_]{0,40}$') else 'DB' }}
+          # envPrefix comes from the app's own file and goes into a command a person runs.
+          vars:
+            asked: "{{ (database_ask.resources[0].data | default({})).envPrefix | default('DB') }}"
           when: >
             database_ask.resources | default([]) | length > 0
             and (database_ask.resources[0].metadata.annotations | default({}))['uis.sovereignsky.no/database-ready'] | default('') == 'false'
