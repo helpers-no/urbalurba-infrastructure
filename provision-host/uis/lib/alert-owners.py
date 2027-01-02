@@ -53,6 +53,13 @@ def overlay(values, who):
     routes, receivers = [], []
     for namespace, chat in sorted(who.items()):
         name = f"owner-{namespace}"
+        # A test is its own group each time, so a second one is not held back.
+        routes.append({
+            "receiver": name,
+            "matchers": [f'namespace = "{namespace}"', 'test = "true"'],
+            "group_by": ["testid"],
+            "group_wait": "5s",
+        })
         routes.append({
             "receiver": name,
             "matchers": [f'namespace = "{namespace}"', f'alertname =~ "{APP_ALERTS}"'],

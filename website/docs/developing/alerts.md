@@ -27,7 +27,7 @@ Needs Prometheus with a Telegram bot configured.
 
 | Message | Meaning | Comes after |
 |---|---|---|
-| was stopped: out of memory | The app used more memory than its limit | a few minutes, also the first time |
+| was stopped: out of memory | The app used more memory than its limit. "Recovered" comes after two hours without it | a few minutes, also the first time |
 | is restarting repeatedly | It starts, fails and starts again | about 10 minutes |
 | has been not-ready for 15m | It runs but never answers its health check, or cannot start | 15 to 20 minutes |
 | has unavailable replicas | Fewer copies run than asked for | 15 to 20 minutes |
@@ -36,6 +36,10 @@ Needs Prometheus with a Telegram bot configured.
 One fault gives one message, repeated once a day while it lasts. A "Recovered" message follows.
 
 An app with an owner no longer sends these to whoever runs the server. Messages about disks, nodes and the platform still do.
+
+## If the bot itself stops working
+
+Nobody is told: the warning about failing messages goes through the same bot. Send a test now and then.
 
 ## Not covered
 

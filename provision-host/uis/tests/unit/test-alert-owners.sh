@@ -30,8 +30,12 @@ grep -q other "$WORK/alert-owners.conf" && fail_test "written" || pass_test
 
 print_test_section "the route"
 start_test "the owner's route comes first, by namespace, for the app's own alerts"
-[[ "$(q "c['route']['routes'][0]['receiver'], c['route']['routes'][0]['group_by']")" == "owner-shop ['namespace']" ]] \
+[[ "$(q "c['route']['routes'][1]['receiver'], c['route']['routes'][1]['group_by']")" == "owner-shop ['namespace']" ]] \
     && [[ "$(q "c['route']['routes'][0]['matchers'][0]")" == 'namespace = "shop"' ]] && pass_test || fail_test "$(render)"
+start_test "a test has a route of its own, before it"
+[[ "$(q "c['route']['routes'][0]['group_by'], c['route']['routes'][0]['matchers'][1]")" == "['testid'] test = \"true\"" ]] && pass_test || fail_test "$(render)"
+start_test "a crash silences 'not ready' for the same pod only"
+grep -q 'equal: \[namespace, pod\]' "$ROOT/manifests/030-prometheus-config.yaml" && pass_test || fail_test "wider"
 start_test "the operator's receiver and critical route are still there"
 [[ "$(q "[r['name'] for r in c['receivers']], c['route']['routes'][-1]['receiver']")" == "['telegram', 'owner-shop'] telegram" ]] \
     && pass_test || fail_test "$(render)"
