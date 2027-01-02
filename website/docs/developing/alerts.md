@@ -35,7 +35,7 @@ Needs Prometheus with a Telegram bot configured.
 
 One fault gives one message, repeated once a day while it lasts. A "Recovered" message follows.
 
-An app with an owner no longer sends these to whoever runs the server. Messages about disks, nodes and the platform still do.
+An app without an owner sends none of the new messages to anybody; the alerts the server already had go to whoever runs it, as before. An app with an owner no longer sends these to whoever runs the server. Messages about disks, nodes and the platform still do.
 
 ## If the bot itself stops working
 

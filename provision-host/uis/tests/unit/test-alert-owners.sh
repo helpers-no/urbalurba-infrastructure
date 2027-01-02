@@ -34,14 +34,16 @@ start_test "the owner's route comes first, by namespace, for the app's own alert
     && [[ "$(q "c['route']['routes'][0]['matchers'][0]")" == 'namespace = "shop"' ]] && pass_test || fail_test "$(render)"
 start_test "a test has a route of its own, before it"
 [[ "$(q "c['route']['routes'][0]['group_by'], c['route']['routes'][0]['matchers'][1]")" == "['testid'] test = \"true\"" ]] && pass_test || fail_test "$(render)"
+start_test "without an owner the new memory alert goes to nobody"
+python3 -c "import yaml,sys; c=yaml.safe_load(open(sys.argv[1]))['alertmanager']['config']; assert c['route']['routes'][0]=={'matchers':['alertname = \"PodOOMKilled\"'],'receiver':'nobody'}; assert {'name':'nobody'} in c['receivers']" "$ROOT/manifests/030-prometheus-config.yaml" && pass_test || fail_test "it reaches the operator"
 start_test "a crash silences 'not ready' for the same pod only"
 grep -q 'equal: \[namespace, pod\]' "$ROOT/manifests/030-prometheus-config.yaml" && pass_test || fail_test "wider"
 start_test "the operator's receiver and critical route are still there"
-[[ "$(q "[r['name'] for r in c['receivers']], c['route']['routes'][-1]['receiver']")" == "['telegram', 'owner-shop'] telegram" ]] \
+[[ "$(q "[r['name'] for r in c['receivers']], c['route']['routes'][-1]['receiver']")" == "['nobody', 'telegram', 'owner-shop'] telegram" ]] \
     && pass_test || fail_test "$(render)"
 start_test "a bad line is left out, not passed on"
 echo "shop2 not-a-number" >>"$WORK/alert-owners.conf"
-[[ "$(q "len(c['receivers'])")" == 2 ]] && pass_test || fail_test "$(render)"
+[[ "$(q "len(c['receivers'])")" == 3 ]] && pass_test || fail_test "$(render)"
 start_test "no owners, no change"
 cmd_alerts owner remove shop >/dev/null; : >"$WORK/alert-owners.conf"
 [[ "$(q c)" == None ]] && pass_test || fail_test "$(render)"
