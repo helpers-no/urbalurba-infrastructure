@@ -25,6 +25,7 @@ line, which carries one for the plans whose authors recorded it.
 | Plan | Goal | Last updated |
 |------|------|-----------|
 | [uis pull records an older image than it replaced, and --help does not pull](PLAN-uis-pull-records-an-older-image-than-it-replaced-and-help.md) | — | 2027-01-02 |
+| [Check a stored database password before using it](PLAN-check-a-stored-database-password-before-using-it.md) | — | 2027-01-02 |
 | [ArgoCD's controller gets enough memory, and says when it is down](PLAN-argocd-s-controller-gets-enough-memory-and-says-when-it-is.md) | — | 2027-01-02 |
 | [Grafana seems to be installed with a fixed admin password from the public repository, whatever the operator has chosen](PLAN-grafana-seems-to-be-installed-with-a-fixed-admin-password.md) | — | 2027-01-01 |
 | [github-runner: stale image default + target_host doesn't select the cluster](PLAN-github-runner-stale-image-default-target-host-doesn-t-select.md) | — | 2026-12-28 |
