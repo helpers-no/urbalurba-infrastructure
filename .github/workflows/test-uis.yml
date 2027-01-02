@@ -292,3 +292,34 @@ jobs:
         run: |
           export TEST_SERVICE=nginx
           bash provision-host/uis/tests/run-tests.sh deploy
+
+  # Does a changed NAIS converter still handle NAIS's own example apps? The check
+  # and the files it compares against live in another repository, so the commit is
+  # pinned. Other files than before is fine; an app that is refused is not.
+  nais-converter:
+    name: NAIS Converter Against The Examples
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      EXAMPLES_COMMIT: e3e9a9dab40029a2b01d917c7a44f4195b7250fa
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Convert the examples if the converter or this check changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null \
+             && git diff --quiet "$BASE" HEAD -- provision-host/uis/lib/nais-convert.py .github/workflows/test-uis.yml; then
+            echo "The converter did not change."; exit 0
+          fi
+          git init -q "$RUNNER_TEMP/ex"
+          git -C "$RUNNER_TEMP/ex" fetch -q --depth 1 https://github.com/terchris/uis-nais-examples "$EXAMPLES_COMMIT"
+          git -C "$RUNNER_TEMP/ex" checkout -q FETCH_HEAD
+          python3 -c 'import yaml' 2>/dev/null || pip install -q pyyaml
+          result=0
+          "$RUNNER_TEMP/ex/scripts/check-converter.sh" provision-host/uis/lib/nais-convert.py || result=$?
+          [ "$result" = 0 ] || [ "$result" = 3 ] || exit "$result"
