@@ -506,6 +506,36 @@
               - "Sync Status: {{ sync_status.resources[0].status.sync.status }}"
           when: sync_status.resources | length > 0
 
+        # A declared database that is refused: say why now, not after 15 minutes
+        # of waiting for a pod that cannot start.
+        - name: "19. Wait for an answer about a declared database"
+          kubernetes.core.k8s_info:
+            kind: ConfigMap
+            namespace: "{{ app_name }}"
+            label_selectors: ["uis.sovereignsky.no/database=postgresql"]
+            kubeconfig: "{{ merged_kubeconf_file }}"
+          register: database_ask
+          until: >
+            database_ask.resources | default([]) | length == 0
+            or (database_ask.resources[0].metadata.annotations | default({}))['uis.sovereignsky.no/database-ready'] is defined
+          retries: 18
+          delay: 10
+          changed_when: false
+          failed_when: false
+
+        - name: "19.1 Stop if the database was refused"
+          ansible.builtin.fail:
+            msg: |
+              The app asks for a database, and it was not made.
+
+              {{ database_ask.resources[0].metadata.annotations['uis.sovereignsky.no/database-status'] }}
+
+              If it should be this app's database, run this and register again:
+                uis configure postgresql --app {{ app_name }} --namespace {{ app_name }} --secret-name-prefix {{ app_name }} --env-prefix {{ (database_ask.resources[0].data | default({})).envPrefix | default('DB') }}
+          when: >
+            database_ask.resources | default([]) | length > 0
+            and (database_ask.resources[0].metadata.annotations | default({}))['uis.sovereignsky.no/database-ready'] | default('') == 'false'
+
         # Fail as soon as Kubernetes knows it will not work, and say why.
         - name: "19a. Wait until the pods are ready, or cannot become ready"
           kubernetes.core.k8s_info:
