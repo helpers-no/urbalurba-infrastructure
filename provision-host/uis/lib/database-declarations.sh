@@ -11,7 +11,7 @@ DB_RETRY_SECONDS="${DB_RETRY_SECONDS:-300}"
 declare -gA _db_tried=()
 
 _db_k() {
-    kubectl --kubeconfig=/mnt/urbalurbadisk/.uis.secrets/generated/kubeconfig/kubeconf-all "$@"
+    kubectl --kubeconfig="${KUBECONF:-/mnt/urbalurbadisk/.uis.secrets/generated/kubeconfig/kubeconf-all}" "$@"
 }
 
 # Written on the declaration, where ArgoCD shows it to the developer.
