@@ -15,6 +15,7 @@ Plans currently being implemented. Maximum 1-2 at a time.
 
 | Plan | Goal | Updated |
 |------|------|---------|
+| [The database comes by itself on a push](PLAN-the-database-comes-by-itself-on-a-push.md) | — | 2027-01-02 |
 | [Tell an app's owner when it is in trouble](PLAN-tell-an-app-s-owner-when-it-is-in-trouble.md) | — | 2027-01-02 |
 | [A developer sees their own app, and only that (NAIS list item 3)](PLAN-a-developer-sees-their-own-app-and-only-that-nais-list-item.md) | — | 2027-01-02 |
 | [Where OpenBao is deployed, any namespace seems able to fetch the platform's own secrets](PLAN-where-openbao-is-deployed-any-namespace-seems-able-to-fetch.md) | — | 2027-01-01 |
