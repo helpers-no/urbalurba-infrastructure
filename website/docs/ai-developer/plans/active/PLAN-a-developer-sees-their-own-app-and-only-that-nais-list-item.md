@@ -23,10 +23,10 @@ Every ArgoCD login could read every app. Nobody can be given access to one app o
 
 ## Phase 2: a token for one app (agents first)
 
-- [ ] 2.1 One command gives access to one app, and one takes it away
-- [ ] 2.2 The token runs out by itself
-- [ ] 2.3 `register` again keeps the access; `remove` ends it
-- [ ] 2.4 A page in `website/docs/developing/` on the three things
+- [x] 2.1 One command gives access to one app, and one takes it away
+- [x] 2.2 The token runs out by itself
+- [x] 2.3 `register` again keeps the access; `remove` ends it
+- [x] 2.4 A page in `website/docs/developing/` on the three things
 
 ## Phase 3: people, through Authentik groups
 
