@@ -20,6 +20,7 @@ source "$LIB_DIR/categories.sh"
 source "$LIB_DIR/stacks.sh"
 source "$LIB_DIR/service-scanner.sh"
 source "$LIB_DIR/first-run.sh"
+source "$LIB_DIR/argocd-access.sh"
 source "$LIB_DIR/external-services.sh"
 source "$LIB_DIR/service-deployment.sh"
 source "$LIB_DIR/service-auto-enable.sh" 2>/dev/null || true
@@ -2560,6 +2561,7 @@ cmd_argocd() {
         echo "  register <name> <url> Register a GitHub repo as ArgoCD application"
         echo "  remove <name> [--force] Remove an ArgoCD-managed application (--force: no Application of that name)"
         echo "  list                  List registered ArgoCD applications"
+        echo "  access give <name>    A token for one app: state, logs, restart (also: list, take)"
         echo "  verify                Run E2E health checks on ArgoCD server"
         echo ""
         echo "Examples:"
@@ -2578,6 +2580,9 @@ cmd_argocd() {
         list)
             cmd_argocd_list
             ;;
+        access)
+            argocd_access "$@" || exit "$EXIT_GENERAL_ERROR"
+            ;;
         verify)
             cmd_argocd_verify
             ;;
@@ -2588,6 +2593,7 @@ cmd_argocd() {
             echo "  register <name> <url> Register a GitHub repo as ArgoCD application"
             echo "  remove <name> [--force] Remove an ArgoCD-managed application (--force: no Application of that name)"
             echo "  list                  List registered ArgoCD applications"
+            echo "  access give <name>    A token for one app: state, logs, restart (also: list, take)"
             echo "  verify                Run E2E health checks on ArgoCD server"
             echo ""
             echo "Examples:"

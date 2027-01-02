@@ -88,6 +88,8 @@ Managed applications will continue running but will no longer auto-sync from Git
 
 The `admin` account sees everything. Any other login sees **nothing** until a rule gives it something (since 1.6.323; before that every login could read every app). An account you added yourself needs such a rule now.
 
+To let a developer or an agent see one app only, see [Access to one app](../../developing/app-access.md).
+
 ## Troubleshooting
 
 ### A push has no effect
