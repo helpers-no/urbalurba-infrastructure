@@ -28,6 +28,12 @@ Can a developer's `nais.yaml` be used to deploy their app on UIS?
 - **Q2, how it deploys:** d1. The NAIS file is converted to UIS definition files; `uis` sets up what the app needs; ArgoCD runs the app.
 - PostgreSQL is shared and already running, so the database step creates a database, not a server.
 
+## Decided by the owner, 2027-01-02: templates and NAIS files
+
+- **B:** one template in NAIS style, where the developer edits only `.nais/app.yaml`, beside the ordinary templates. Not chosen now: NAIS files for every template, or for none.
+- **First** the broken templates are repaired: on a first-day test, one of eight reached a running app.
+- NAIS's example apps are a test that such apps run on UIS, not entries in the template menu. Their repository is archived.
+
 ### The flow to build
 
 1. First time, someone with cluster access runs `uis template install` (creates the database) and `uis argocd register`.
