@@ -17,7 +17,7 @@ It needs ArgoCD and an app added with `./uis argocd register`.
 ./uis argocd access take my-app            # every token for this app stops at once
 ```
 
-The token is printed once. Hand it over privately; do not put it in git or a chat. Registering the app again keeps the access. Removing the app ends it.
+The token is printed once. Hand it over privately; do not put it in git or a chat. Removing the app ends the access, also if you register it again: give a new token then. Removing also deletes the app's namespace, so an app with a database needs its `./uis configure postgresql ...` line run again (the data stays; the app gets a new password).
 
 ## For the developer
 

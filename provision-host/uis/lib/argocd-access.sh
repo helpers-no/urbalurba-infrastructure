@@ -37,7 +37,8 @@ _argocd_access_check() {
         log_error "'$app' is in the ArgoCD project '$project', which other apps share."
         echo "It was registered before each app got its own. Register it again first:" >&2
         echo "  ./uis argocd remove $app && ./uis argocd register $app <repo-url>" >&2
-        echo "That stops the app and starts it again." >&2
+        echo "That stops the app and starts it again. With a database, also run the app's" >&2
+        echo "'./uis configure postgresql ...' line again: remove deletes its login." >&2
         return 1
     fi
 }

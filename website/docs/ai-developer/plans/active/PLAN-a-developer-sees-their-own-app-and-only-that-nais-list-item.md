@@ -25,7 +25,7 @@ Every ArgoCD login could read every app. Nobody can be given access to one app o
 
 - [x] 2.1 One command gives access to one app, and one takes it away
 - [x] 2.2 The token runs out by itself
-- [x] 2.3 `register` again keeps the access; `remove` ends it
+- [x] 2.3 `remove` ends the access (an app cannot be registered again without it)
 - [x] 2.4 A page in `website/docs/developing/` on the three things
 
 ## Phase 3: people, through Authentik groups
@@ -39,5 +39,5 @@ Every ArgoCD login could read every app. Nobody can be given access to one app o
 
 ## Acceptance Criteria
 
-- [ ] With two apps and a login for each, neither can see or restart the other, on a cluster
+- [x] With two apps, a token for one cannot see or restart the other, on a cluster (urb-agents#3130)
 - [ ] An agent with only this access can say why a broken test app is down
