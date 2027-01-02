@@ -101,6 +101,7 @@ def convert(doc, beside, image):
 
     # First in the list, so the app's own env can refer to them as $(NAME).
     database_env = []
+    database = None
     gcp = spec.pop("gcp", None) or {}
     refused.extend("spec.gcp.%s" % k for k in gcp if k != "sqlInstances")
     instances = gcp.get("sqlInstances") or []
@@ -120,9 +121,12 @@ def convert(doc, beside, image):
                 variable = "%s_%s" % (prefix, key)
                 database_env.append({"name": variable, "valueFrom": {"secretKeyRef": {
                     "name": name + "-db", "key": variable}}})
-            notes.append("A database in the shared PostgreSQL. Run once, on the platform: "
-                         "uis configure postgresql --app %s --namespace %s --secret-name-prefix %s "
-                         "--env-prefix %s" % (name, name, name, prefix))
+            database = {"apiVersion": "v1", "kind": "ConfigMap",
+                        "metadata": {"name": "database",
+                                     "labels": {"uis.sovereignsky.no/database": "postgresql"}},
+                        "data": {"envPrefix": prefix}}
+            notes.append("A database in the shared PostgreSQL (database.yaml): UIS makes it after the "
+                         "push, for an app added with 'uis argocd register'.")
             left = sorted((set(instance) - {"name", "type", "databases"}))
             if left or "type" in instance:
                 notes.append("database settings left out: %s (UIS's own PostgreSQL version is used, "
@@ -240,6 +244,8 @@ def convert(doc, beside, image):
                "spec": {"selector": {"app": name}, "ports": [{"port": 80, "targetPort": port}]}}
 
     files = {"deployment.yaml": [deployment], "service.yaml": [service]}
+    if database:
+        files["database.yaml"] = [database]
     if scaler:
         files["autoscaler.yaml"] = [scaler]
     if signposts:
