@@ -26,7 +26,7 @@ Alerts go only to whoever runs the server. The app's owner finds out by looking.
 
 ## Phase 2
 
-- [ ] 2.1 A GitHub issue instead of Telegram, tried on a test repository
+- [ ] ~~2.1 A GitHub issue instead of Telegram~~ overtaken: one fault must be one task that is closed (urb-agents#3134)
 - [ ] 2.2 The agent bus
 
 ## Acceptance Criteria

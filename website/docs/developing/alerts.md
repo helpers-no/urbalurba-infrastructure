@@ -39,4 +39,4 @@ An app with an owner no longer sends these to whoever runs the server. Messages 
 
 ## Not covered
 
-A push that ArgoCD cannot apply (the old version runs on), and an app that runs but does nothing. A GitHub issue instead of Telegram is not there yet.
+A push that ArgoCD cannot apply (the old version runs on), and an app that runs but does nothing. An agent is to get the same messages over its message bus later; that is not there yet.

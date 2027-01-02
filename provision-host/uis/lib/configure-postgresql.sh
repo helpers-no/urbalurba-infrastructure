@@ -72,6 +72,24 @@ _pg_exec_db() {
         -- env PGPASSWORD="$pass" psql -h "$PG_PSQL_HOST" -U "$user" -d "$database" -t -A -c "$sql"
 }
 
+# A database made without a person looking (an app's declaration) is tied to the
+# repository it was made for (_PG_FOR_REPO). Removing an app deletes its Secret;
+# without this, another repository registered under the same name got the data.
+_pg_repo_refusal() {
+    local database="$1" admin_pass="$2" stored="$3" recorded
+    [[ -n "${_PG_FOR_REPO:-}" && -z "$stored" ]] || return 0
+    _pg_database_exists "$database" "$admin_pass" || return 0
+    recorded=$(_pg_exec "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '$database'" "$admin_pass" 2>/dev/null)
+    [[ "$recorded" == "uis-repo:$_PG_FOR_REPO" ]] && return 0
+    echo "The database '$database' is there from before and was not made for this repository. Nothing was changed. If it is this app's, the operator runs: uis configure postgresql for it"
+}
+
+_pg_record_repo() {
+    [[ -n "${_PG_FOR_REPO:-}" && "$_PG_FOR_REPO" != *"'"* ]] || return 0
+    _pg_exec "COMMENT ON DATABASE \"$1\" IS 'uis-repo:$_PG_FOR_REPO'" "$2" >/dev/null 2>&1 \
+        || echo "Could not record which repository '$1' belongs to." >&2
+}
+
 # Apply init file via stdin to a database
 _pg_apply_init_file() {
     local database="$1"
@@ -528,6 +546,9 @@ configure_service() {
 
     local refusal
     refusal=$(_pg_refusal "$username" "$database_name" "$admin_pass" "$rotate")
+    if [[ -z "$refusal" && -n "${_PG_FOR_REPO:-}" ]]; then
+        refusal=$(_pg_repo_refusal "$database_name" "$admin_pass" "$(_pg_password_from_secret "$namespace" "$secret_name")")
+    fi
     if [[ -n "$refusal" ]]; then
         if [[ "$json_output" == true ]]; then
             _configure_error "create_resources" "$service_id" "$(_pg_escape_json "$refusal")"
@@ -582,6 +603,7 @@ configure_service() {
             log_error "Failed to reset password for user '$username'"
             return 1
         fi
+        _pg_record_repo "$database_name" "$admin_pass"
 
         _pg_maybe_expose "$service_id" "$namespace"
 
@@ -776,6 +798,7 @@ EOF
         [[ -n "$create_db_result" ]] && echo "  $create_db_result" >&2
         return 1
     fi
+    _pg_record_repo "$database_name" "$admin_pass"
 
     # Grant privileges
     _pg_exec "GRANT ALL PRIVILEGES ON DATABASE \"$database_name\" TO \"$username\"" "$admin_pass" >/dev/null 2>&1

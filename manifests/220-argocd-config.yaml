@@ -20,6 +20,26 @@ configs:
   # General configurations through ConfigMap
   cm:
     server.rbac.log.enforce.enable: "true"
+    # Shows a developer whether the database their app asked for was made.
+    resource.customizations.health.ConfigMap: |
+      hs = { status = "Healthy" }
+      if obj.metadata.labels == nil or obj.metadata.labels["uis.sovereignsky.no/database"] == nil then
+        return hs
+      end
+      local said = nil
+      if obj.metadata.annotations ~= nil then
+        said = obj.metadata.annotations["uis.sovereignsky.no/database-status"]
+      end
+      if said == nil then
+        hs.status = "Progressing"
+        hs.message = "Waiting for UIS to make the database. Is the UIS container running?"
+      elseif obj.metadata.annotations["uis.sovereignsky.no/database-ready"] == "true" then
+        hs.message = said
+      else
+        hs.status = "Degraded"
+        hs.message = said
+      end
+      return hs
     # Administrative settings
     admin.enabled: "true"  # Allow admin operations
     # Timeouts and performance
