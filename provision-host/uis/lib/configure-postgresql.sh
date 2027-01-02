@@ -81,7 +81,7 @@ _pg_repo_refusal() {
     _pg_database_exists "$database" "$admin_pass" || return 0
     recorded=$(_pg_exec "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '$database'" "$admin_pass" 2>/dev/null)
     [[ "$recorded" == "uis-repo:$_PG_FOR_REPO" ]] && return 0
-    echo "The database '$database' is there from before and was not made for this repository. Nothing was changed. If it is this app's, the operator runs: uis configure postgresql for it"
+    echo "The database '$database' is there from before and was not made for this repository. Nothing was changed. Only if this is the same app (it gets the old data), the operator runs: uis configure postgresql for it"
 }
 
 _pg_record_repo() {

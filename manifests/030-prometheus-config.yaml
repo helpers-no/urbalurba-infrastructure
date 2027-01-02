@@ -130,7 +130,7 @@ alertmanager:
       routes:
         # New for app owners. Nobody else gets it until the alerting has been
         # gone through: the operator's chat has too many messages already.
-        - matchers: ['alertname = "PodOOMKilled"']
+        - matchers: ['alertname =~ "PodOOMKilled|PodForceStopped"']
           receiver: nobody
         - matchers: ['severity = "critical"']
           receiver: telegram
@@ -294,16 +294,27 @@ serverFiles:
             keep_firing_for: 2h
             expr: |
               increase(kube_pod_container_status_restarts_total[10m]) > 0
-                and on(namespace, pod, container) (
-                  kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
-                  or on(namespace, pod, container)
-                  kube_pod_container_status_last_terminated_exitcode == 137
-                )
+                and on(namespace, pod, container)
+              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
             labels: { severity: warning }
             annotations:
-              # Docker (Rancher Desktop) reports a memory kill only as 'Error', 137.
-              summary: "{{ $labels.namespace }}/{{ $labels.pod }} was killed, most often for lack of memory"
+              summary: "{{ $labels.namespace }}/{{ $labels.pod }} was stopped: out of memory"
               description: "Give it more memory, or find what uses it."
+
+          # 137 only means "stopped by force". Docker (Rancher Desktop) reports a
+          # memory stop this way too, so the words must allow for both.
+          - alert: PodForceStopped
+            keep_firing_for: 2h
+            expr: |
+              increase(kube_pod_container_status_restarts_total[10m]) > 0
+                and on(namespace, pod, container)
+              kube_pod_container_status_last_terminated_exitcode == 137
+                unless on(namespace, pod, container)
+              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+            labels: { severity: warning }
+            annotations:
+              summary: "{{ $labels.namespace }}/{{ $labels.pod }} was stopped by force: it used too much memory, or it failed its health check and did not stop when asked"
+              description: "kubectl describe pod shows which."
 
           # 15m, not 5m: long enough that an ordinary rollout does not page.
           #

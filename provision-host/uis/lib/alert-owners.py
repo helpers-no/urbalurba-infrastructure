@@ -11,7 +11,7 @@ import sys
 import yaml
 
 # Only what says the app itself is in trouble. A full disk stays with the operator.
-APP_ALERTS = "PodCrashLooping|PodOOMKilled|PodNotReady|DeploymentReplicasUnavailable|KubeJobFailed"
+APP_ALERTS = "PodCrashLooping|PodOOMKilled|PodForceStopped|PodNotReady|DeploymentReplicasUnavailable|KubeJobFailed"
 
 MESSAGE = (
     '{{ if eq .Status "firing" }}🔴{{ else }}🟢 Recovered:{{ end }} <b>{{ .GroupLabels.namespace }}</b>\n'
@@ -80,11 +80,11 @@ def overlay(values, who):
         # and would be a second message; and only here is a memory stop one
         # that makes "not ready" superfluous.
         "inhibit_rules": config.get("inhibit_rules", []) + [rule for namespace in sorted(who) for rule in ({
-            "source_matchers": ['alertname = "PodOOMKilled"', f'namespace = "{namespace}"'],
+            "source_matchers": ['alertname =~ "PodOOMKilled|PodForceStopped"', f'namespace = "{namespace}"'],
             "target_matchers": ['alertname = "PodNotReady"'],
             "equal": ["namespace", "pod"],
         }, {
-            "source_matchers": ['alertname =~ "PodCrashLooping|PodOOMKilled"', f'namespace = "{namespace}"'],
+            "source_matchers": ['alertname =~ "PodCrashLooping|PodOOMKilled|PodForceStopped"', f'namespace = "{namespace}"'],
             "target_matchers": ['alertname = "DeploymentReplicasUnavailable"'],
             "equal": ["namespace"],
         })],
