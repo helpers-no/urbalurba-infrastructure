@@ -129,5 +129,5 @@ RUN echo '#!/bin/bash' > /usr/local/bin/uis && \
 USER ansible
 WORKDIR /mnt/urbalurbadisk
 
-# Default command keeps container running
-CMD ["tail", "-f", "/dev/null"]
+# Keeps the container running, and makes the databases that apps declare.
+CMD ["bash", "/mnt/urbalurbadisk/provision-host/uis/manage/database-watch.sh"]

@@ -77,7 +77,7 @@ check "an unsupported field is refused by name" "! run kafka && grep -q 'spec.ka
 check "and nothing is written" "[[ ! -e '$T/out-kafka' ]]"
 check "a database converts" "run db"
 check "the app reads it from the secret configure makes" "grep -q 'key: DB_JDBC_URL' '$T/out-db/deployment.yaml' && grep -q 'name: shop-db' '$T/out-db/deployment.yaml'"
-check "the command to run once is given" "grep -q -- '--env-prefix DB' '$T/out-db/NOTES.md'"
+check "the database is declared for UIS to make" "grep -q 'uis.sovereignsky.no/database: postgresql' '$T/out-db/database.yaml' && grep -q 'envPrefix: DB' '$T/out-db/database.yaml' && grep -q database.yaml '$T/out-db/kustomization.yaml'"
 check "a rule's namespace is not used" "run review && grep -q 'externalName: stock.stock.svc' '$T/out-review/signposts.yaml'"
 check "labels, namespace and annotations are said" "grep -q 'metadata.labels' '$T/out-review/NOTES.md' && grep -q \"metadata.namespace 'team'\" '$T/out-review/NOTES.md' && grep -q 'other.io/x' '$T/out-review/NOTES.md'"
 check "an empty value stays empty" "! grep -q 'None' '$T/out-review/deployment.yaml'"
