@@ -10,14 +10,14 @@ Dev templates give you a ready-to-run project with a web server, Dockerfile, Kub
 
 ## Prerequisites
 
-You need the [devcontainer-toolbox](https://github.com/norwegianredcross/devcontainer-toolbox) set up in your development environment. It provides the `dev-template.sh` script that initializes projects from templates.
+You need the [devcontainer-toolbox](https://github.com/norwegianredcross/devcontainer-toolbox) set up in your development environment. It provides the `dev-template` command that initializes projects from templates. Run it inside the devcontainer: outside it, tools it needs are missing.
 
 ## Creating a new project
 
 From your devcontainer terminal, run:
 
 ```bash
-.devcontainer/dev/dev-template.sh
+dev-template
 ```
 
 A menu appears with all available templates grouped by category:
@@ -41,7 +41,7 @@ Select a template and confirm. The script copies the template files into your wo
 You can also skip the menu by passing the template name directly:
 
 ```bash
-.devcontainer/dev/dev-template.sh typescript-basic-webserver
+dev-template typescript-basic-webserver
 ```
 
 ## What you get

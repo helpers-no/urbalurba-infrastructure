@@ -554,6 +554,8 @@
             or statuses | selectattr('state.waiting', 'defined')
                | selectattr('state.waiting.reason', 'in', ['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName']) | list | length > 0
             or statuses | selectattr('restartCount', 'ge', 2) | rejectattr('ready') | list | length > 0
+            or (first_pods.attempts | default(0) >= 12 and statuses | selectattr('state.waiting', 'defined')
+                | selectattr('state.waiting.reason', 'equalto', 'CreateContainerConfigError') | list | length > 0)
           retries: "{{ max_retries }}"
           delay: "{{ retry_delay }}"
           changed_when: false
@@ -575,6 +577,26 @@
                  | selectattr('state.waiting.reason', 'in', ['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName'])
                  | map(attribute='image') | unique | list }}
           when: bad_images | length > 0
+
+        # Two minutes in, so a secret that is about to arrive has had time to.
+        - name: "19b-2. Stop if the app needs something that is not there"
+          ansible.builtin.fail:
+            msg: |
+              The app cannot start, because something its manifests ask for is not there:
+
+              {{ missing | join('\n') }}
+
+              A secret or ConfigMap named in deployment.yaml must exist in the namespace
+              '{{ app_name }}'. For a database, declare it in the repository instead of
+              making the secret by hand: https://uis.sovereignsky.no/docs/developing/databases
+          vars:
+            missing: >-
+              {{ first_pods.resources | selectattr('status.containerStatuses', 'defined')
+                 | map(attribute='status.containerStatuses') | flatten
+                 | selectattr('state.waiting', 'defined')
+                 | selectattr('state.waiting.reason', 'equalto', 'CreateContainerConfigError')
+                 | map(attribute='state.waiting.message', default='CreateContainerConfigError') | unique | list }}
+          when: missing | length > 0
 
         - name: "19c. Read the log of an app that starts and stops again"
           ansible.builtin.command:
