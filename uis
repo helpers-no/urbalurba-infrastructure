@@ -1015,6 +1015,20 @@ update_launcher() {
     fi
 }
 
+# `:latest` was once seen to give an OLDER image than the one it replaced, and
+# nothing was left to look at afterwards (urb-agents#3131). Say it, and keep it.
+_record_if_older() {
+    local before="$1" after="$2" digest log
+    [ -n "$before" ] && [ -n "$after" ] && [ "$before" != "$after" ] || return 0
+    [ "$(printf '%s\n%s\n' "$before" "$after" | sort -V | head -1)" = "$after" ] || return 0
+    digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" 2>/dev/null) || digest="unknown"
+    log="$SCRIPT_DIR/uis-older-image.log"
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $IMAGE went from $before to $after ($digest)" >>"$log" 2>/dev/null || true
+    log_warn "This pull went BACKWARDS: $before -> $after"
+    log_warn "  Image: $digest (also written to $log)"
+    log_warn "  If you did not ask for an older version, report that line."
+}
+
 pull_container() {
     # ⚠️ `|| true` IS LOAD-BEARING. This script runs under `set -e`, and
     # report_version_status deliberately returns 1 when an update is available
@@ -1026,6 +1040,8 @@ pull_container() {
     # A non-zero return that MEANS something must never be left bare under
     # set -e. See the other three call sites below.
     report_version_status || true
+    local before
+    before="$(installed_version)"
     log_info "Pulling latest UIS container image..."
     if docker pull "$IMAGE"; then
         log_info "Image updated successfully"
@@ -1111,6 +1127,7 @@ pull_container() {
         local after remote
         after="$(installed_version)"
         log_info "Now running version: ${after:-unknown}"
+        _record_if_older "$before" "$after"
 
         remote="$(fresh_remote_version)"
         if [ -n "$remote" ] && [ -n "$after" ] && [ "$after" != "$remote" ]; then
@@ -1389,6 +1406,12 @@ case "${1:-help}" in
             vstatus=0
             report_version_status || vstatus=$?
             exit "$vstatus"
+        fi
+        # 'pull --help' used to pull.
+        if [ -n "${2:-}" ]; then
+            echo "Usage: uis pull           get the newest image and restart"
+            echo "       uis pull --check   only say whether there is a newer one"
+            case "$2" in -h|--help|help) exit 0 ;; *) exit 1 ;; esac
         fi
         # ⚠️ NOT BARE. pull_container returns 3 when the pull succeeded and the
         # version it was chasing is not what arrived — a return that MEANS
