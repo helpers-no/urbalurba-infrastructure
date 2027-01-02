@@ -57,7 +57,8 @@ def overlay(values, who):
         routes.append({
             "receiver": name,
             "matchers": [f'namespace = "{namespace}"', 'test = "true"'],
-            "group_by": ["testid"],
+            # namespace too: the message takes the app's name from the group.
+            "group_by": ["namespace", "testid"],
             "group_wait": "5s",
         })
         routes.append({
@@ -75,13 +76,18 @@ def overlay(values, who):
     return {"alertmanager": {"config": {
         "route": {"routes": routes + config["route"].get("routes", [])},
         "receivers": config["receivers"] + receivers,
-        # Only where an owner is told of the memory stop: elsewhere "not ready"
-        # is the one message there is.
-        "inhibit_rules": config.get("inhibit_rules", []) + [{
+        # Only where an owner is told. "Unavailable" comes minutes after a crash
+        # and would be a second message; and only here is a memory stop one
+        # that makes "not ready" superfluous.
+        "inhibit_rules": config.get("inhibit_rules", []) + [rule for namespace in sorted(who) for rule in ({
             "source_matchers": ['alertname = "PodOOMKilled"', f'namespace = "{namespace}"'],
             "target_matchers": ['alertname = "PodNotReady"'],
             "equal": ["namespace", "pod"],
-        } for namespace in sorted(who)],
+        }, {
+            "source_matchers": ['alertname =~ "PodCrashLooping|PodOOMKilled"', f'namespace = "{namespace}"'],
+            "target_matchers": ['alertname = "DeploymentReplicasUnavailable"'],
+            "equal": ["namespace"],
+        })],
     }}}
 
 

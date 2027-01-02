@@ -43,4 +43,4 @@ Nobody is told: the warning about failing messages goes through the same bot. Se
 
 ## Not covered
 
-A push that ArgoCD cannot apply (the old version runs on), and an app that runs but does nothing. An agent is to get the same messages over its message bus later; that is not there yet.
+A push that ArgoCD cannot apply (the old version runs on), and an app that runs but does nothing. Whether an agent gets the same messages is not decided.
