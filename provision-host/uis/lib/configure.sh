@@ -10,7 +10,8 @@
 UIS_BASE="${UIS_BASE:-/mnt/urbalurbadisk}"
 SERVICES_JSON="${UIS_BASE}/website/src/data/services.json"
 CONFIGURE_HANDLERS_DIR="${UIS_BASE}/provision-host/uis/lib"
-KUBECONF="${UIS_BASE}/.uis.secrets/generated/kubeconfig/kubeconf-all"
+# Kept when given: the database loop hands in one copy for a whole round.
+KUBECONF="${KUBECONF:-${UIS_BASE}/.uis.secrets/generated/kubeconfig/kubeconf-all}"
 
 # Output structured JSON error on stdout, progress on stderr
 _configure_error() {

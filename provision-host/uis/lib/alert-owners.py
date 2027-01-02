@@ -75,6 +75,13 @@ def overlay(values, who):
     return {"alertmanager": {"config": {
         "route": {"routes": routes + config["route"].get("routes", [])},
         "receivers": config["receivers"] + receivers,
+        # Only where an owner is told of the memory stop: elsewhere "not ready"
+        # is the one message there is.
+        "inhibit_rules": config.get("inhibit_rules", []) + [{
+            "source_matchers": ['alertname = "PodOOMKilled"', f'namespace = "{namespace}"'],
+            "target_matchers": ['alertname = "PodNotReady"'],
+            "equal": ["namespace", "pod"],
+        } for namespace in sorted(who)],
     }}}
 
 

@@ -128,6 +128,10 @@ alertmanager:
       # was observed happening to the external watchdog, which retries nothing.
       repeat_interval: 4h
       routes:
+        # New for app owners. Nobody else gets it until the alerting has been
+        # gone through: the operator's chat has too many messages already.
+        - matchers: ['alertname = "PodOOMKilled"']
+          receiver: nobody
         - matchers: ['severity = "critical"']
           receiver: telegram
           repeat_interval: 1h
@@ -135,11 +139,12 @@ alertmanager:
     # A crashing pod is also not ready. The SAME pod only: on the namespace alone,
     # one crashing pod in 'default' would silence PostgreSQL there too.
     inhibit_rules:
-      - source_matchers: ['alertname =~ "PodCrashLooping|PodOOMKilled"']
+      - source_matchers: ['alertname = "PodCrashLooping"']
         target_matchers: ['alertname = "PodNotReady"']
         equal: [namespace, pod]
 
     receivers:
+      - name: nobody
       - name: telegram
         telegram_configs:
           - bot_token_file: /etc/alertmanager/telegram/token
