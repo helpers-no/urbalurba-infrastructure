@@ -129,6 +129,8 @@ Invoke-WebRequest -Uri "https://raw.githubusercontent.com/helpers-no/urbalurba-i
 
 Then run `./uis pull` to update the container.
 
+If `./uis pull` says it went **backwards**, keep the line it writes to `uis-older-image.log` and report it. To get a particular version: `UIS_IMAGE=ghcr.io/helpers-no/uis-provision-host:<version> ./uis pull`.
+
 ## Next Steps
 
 - **[Getting Started](./overview.md)** — Deploy your first service
