@@ -363,6 +363,7 @@ _pg_create_secret() {
         prefix=$(kubectl get secret "$secret_name" -n "$ns" --kubeconfig="$kubeconf" \
             -o jsonpath='{.metadata.annotations.urbalurba\.io/env-prefix}' 2>/dev/null || true)
     fi
+    [[ "$prefix" =~ ^[A-Z][A-Z0-9_]*$ ]] || prefix=""
     local extra=() annotate=()
     if [[ -n "$prefix" ]]; then
         # postgresql://user:password@host:port/database
@@ -419,7 +420,23 @@ _pg_password_from_secret() {
     local rest="${url#*://}"
     local creds="${rest%%@*}"
     [[ "$creds" == *:* ]] || return 0
+    # The Secret can be written by the app's own repository, and the password
+    # ends up in SQL run as the superuser: only the form UIS itself makes.
+    [[ "${creds#*:}" =~ ^[A-Za-z0-9]{16,64}$ ]] || return 0
     printf '%s' "${creds#*:}"
+}
+
+# A stored password counts only if it already works. Otherwise a Secret brought
+# by a repository would pass as proof that the database is its own.
+_pg_working_password() {
+    local ns="$1" secret_name="$2" user="$3" database="$4" stored wrong
+    stored=$(_pg_password_from_secret "$ns" "$secret_name")
+    [[ -n "$stored" ]] || return 0
+    _pg_exec_db "SELECT 1" "$database" "$user" "$stored" >/dev/null 2>&1 || return 0
+    # A server that lets a wrong password in proves nothing by letting this in.
+    wrong="x$(openssl rand -hex 12)"
+    ! _pg_exec_db "SELECT 1" "$database" "$user" "$wrong" >/dev/null 2>&1 || return 0
+    printf '%s' "$stored"
 }
 
 _pg_secret_json_fragment() {
@@ -547,7 +564,7 @@ configure_service() {
     local refusal
     refusal=$(_pg_refusal "$username" "$database_name" "$admin_pass" "$rotate")
     if [[ -z "$refusal" && -n "${_PG_FOR_REPO:-}" ]]; then
-        refusal=$(_pg_repo_refusal "$database_name" "$admin_pass" "$(_pg_password_from_secret "$namespace" "$secret_name")")
+        refusal=$(_pg_repo_refusal "$database_name" "$admin_pass" "$(_pg_working_password "$namespace" "$secret_name" "$username" "$database_name")")
     fi
     if [[ -n "$refusal" ]]; then
         if [[ "$json_output" == true ]]; then
@@ -578,7 +595,7 @@ configure_service() {
         # the only way to return a usable credential, so it rotates and says so.
         local app_password="" rotated=false
         if [[ "$rotate" != "true" ]]; then
-            app_password="$(_pg_password_from_secret "$namespace" "$secret_name")"
+            app_password="$(_pg_working_password "$namespace" "$secret_name" "$username" "$database_name")"
         fi
 
         if [[ -n "$app_password" ]]; then

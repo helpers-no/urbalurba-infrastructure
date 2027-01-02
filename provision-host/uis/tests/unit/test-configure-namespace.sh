@@ -275,9 +275,9 @@ chmod +x "$_kstub/bin/kubectl"
 source "$PG_HANDLER" 2>/dev/null || true
 
 start_test "🔴 the password is read back out of the Secret UIS wrote"
-got=$( PATH="$_kstub/bin:$PATH" STUB_SECRET_URL='postgresql://atlas:s3cr3tpw@pg:5432/atlas' \
+got=$( PATH="$_kstub/bin:$PATH" STUB_SECRET_URL='postgresql://atlas:Qm9vZ2llNzQyVGVzdFB3ZDEy@pg:5432/atlas' \
        _pg_password_from_secret dagster atlas-database-db )
-assert_equals "s3cr3tpw" "$got" "recovered from DATABASE_URL"
+assert_equals "Qm9vZ2llNzQyVGVzdFB3ZDEy" "$got" "recovered from DATABASE_URL"
 
 start_test "no namespace means nothing to read, and no error"
 got=$( PATH="$_kstub/bin:$PATH" STUB_SECRET_URL='postgresql://a:b@h:1/d' _pg_password_from_secret "" "" )
